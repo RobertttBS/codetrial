@@ -692,6 +692,7 @@ pub struct RuntimeState {
     /// `prompts::candidate_led_policy` and the nudge it tells `silence_nudge`
     /// to send instead of naming the next step.
     pub candidate_led_enabled: bool,
+    pub english_coach_enabled: bool,
     pub coding_minutes: u32,
     pub behavioral_minutes: u32,
     pub round_transition_seen: bool,
@@ -1297,6 +1298,7 @@ pub struct MetadataConfig {
     pub code_execution_disabled: bool,
     pub example_drawing_enabled: bool,
     pub candidate_led_enabled: bool,
+    pub english_coach_enabled: bool,
     /// The language the candidate chose before joining, an id `spoken_language`
     /// accepts, and never set at a whiteboard.
     pub language: Option<String>,
@@ -1490,6 +1492,7 @@ pub fn parse_participant_metadata(metadata: Option<&str>) -> MetadataConfig {
     let example_drawing_enabled = !interview_mode.is_whiteboard()
         && value.get("exampleDrawing") == Some(&serde_json::Value::Bool(true));
     let candidate_led_enabled = value.get("candidateLed") == Some(&serde_json::Value::Bool(true));
+    let english_coach_enabled = value.get("englishCoach") == Some(&serde_json::Value::Bool(true));
 
     // Checked again here although the token handler checked it: this string
     // reaches the greeting and the runtime state, and the metadata is the only
@@ -1512,6 +1515,7 @@ pub fn parse_participant_metadata(metadata: Option<&str>) -> MetadataConfig {
         code_execution_disabled,
         example_drawing_enabled,
         candidate_led_enabled,
+        english_coach_enabled,
         language,
     }
 }

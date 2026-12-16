@@ -12200,6 +12200,7 @@ lobbyTest(
           interviewMode: "whiteboard",
           exampleDrawing: true,
           candidateLed: true,
+          englishCoach: false,
           indent: "2",
           editorOptions: {
             highlight: false,

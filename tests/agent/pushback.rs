@@ -343,6 +343,7 @@ fn every_plan_and_recovery_keeps_probes_and_limits_out() {
                     accent: None,
                     example_drawing_enabled: false,
                     candidate_led_enabled: false,
+                    english_coach_enabled: false,
                     profile: InterviewProfile::default(),
                     grounding: InterviewGrounding::default(),
                     interview_loop,

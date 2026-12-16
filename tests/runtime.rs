@@ -115,6 +115,45 @@ fn candidate_led_is_explicit_in_both_modes() {
 }
 
 #[test]
+fn english_coach_carries_through_metadata_and_runtime_options() {
+    let config = config();
+    for mode in [InterviewMode::Coding, InterviewMode::Whiteboard] {
+        for enabled in [false, true] {
+            let metadata = serde_json::json!({"englishCoach": enabled}).to_string();
+            let parsed = codetrial::agent::parse_participant_metadata(Some(&metadata));
+            assert_eq!(parsed.english_coach_enabled, enabled);
+            let boot = bootstrap_with_rounds(
+                &config,
+                "english-coach-opt-in",
+                Some("two-sum"),
+                45,
+                RuntimeOptions {
+                    english_coach_enabled: parsed.english_coach_enabled,
+                    interview_mode: mode,
+                    ..Default::default()
+                },
+            );
+            assert_eq!(boot.english_coach_enabled, enabled);
+        }
+    }
+    for value in [
+        serde_json::json!(false),
+        serde_json::json!("true"),
+        serde_json::json!(1),
+        serde_json::Value::Null,
+    ] {
+        let parsed = codetrial::agent::parse_participant_metadata(Some(
+            &serde_json::json!({"englishCoach": value}).to_string(),
+        ));
+        assert!(!parsed.english_coach_enabled);
+    }
+    assert!(
+        codetrial::agent::parse_participant_metadata(Some("{\"englishCoach\":true}"))
+            .english_coach_enabled
+    );
+}
+
+#[test]
 fn bootstrap_resolves_requested_problem_and_room() {
     let config = config();
     let bootstrap = bootstrap(&config, "interview-fixed", Some("merge-intervals"), 30);

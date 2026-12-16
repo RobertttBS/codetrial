@@ -184,6 +184,7 @@ const nodes = {
   editorIndent: document.querySelector("#editor-indent"),
   exampleDrawing: document.querySelector("#enable-example-drawing"),
   candidateLed: document.querySelector("#enable-candidate-led"),
+  englishCoach: document.querySelector("#enable-english-coach"),
   presetSelect: document.querySelector("#session-preset"),
   presetDialog: document.querySelector("#session-presets-dialog"),
   presetOpen: document.querySelector("#open-session-presets"),
@@ -444,6 +445,8 @@ function normalizePreset(raw) {
     normalizedSettings.exampleDrawing = settings.exampleDrawing;
   if (typeof settings.candidateLed === "boolean")
     normalizedSettings.candidateLed = settings.candidateLed;
+  if (typeof settings.englishCoach === "boolean")
+    normalizedSettings.englishCoach = settings.englishCoach;
   if (
     typeof settings.indent === "string" &&
     [...nodes.editorIndent.options].some(
@@ -601,6 +604,7 @@ function currentPreset() {
     interviewMode: mode,
     exampleDrawing: nodes.exampleDrawing.checked,
     candidateLed: nodes.candidateLed.checked,
+    englishCoach: nodes.englishCoach.checked,
     indent: nodes.editorIndent.value,
     editorOptions: selectedEditorOptions(),
   };
@@ -611,6 +615,8 @@ function applyPreset(settings) {
     nodes.exampleDrawing.checked = settings.exampleDrawing;
   if (typeof settings.candidateLed === "boolean")
     nodes.candidateLed.checked = settings.candidateLed;
+  if (typeof settings.englishCoach === "boolean")
+    nodes.englishCoach.checked = settings.englishCoach;
   if (typeof settings.indent === "string") {
     nodes.editorIndent.value = settings.indent;
     saveIndent(settings.indent);
@@ -1224,6 +1230,7 @@ nodes.exampleDrawing.addEventListener("change", () => {
   applyCostNote();
 });
 nodes.candidateLed.addEventListener("change", rememberSettings);
+nodes.englishCoach.addEventListener("change", rememberSettings);
 
 const start = document.querySelector("#start");
 
@@ -1295,6 +1302,8 @@ start.addEventListener("click", async () => {
     destination.searchParams.set("exampleDrawing", "1");
   if (nodes.candidateLed.checked)
     destination.searchParams.set("candidateLed", "1");
+  if (nodes.englishCoach.checked)
+    destination.searchParams.set("englishCoach", "1");
   if (!strict && mode === "coding" && retryLanguage)
     destination.searchParams.set("language", retryLanguage);
   setEditorOptions(destination.searchParams, selectedEditorOptions());
@@ -2498,6 +2507,7 @@ function rememberSettings() {
       interviewMode: mode,
       exampleDrawing: nodes.exampleDrawing.checked,
       candidateLed: nodes.candidateLed.checked,
+      englishCoach: nodes.englishCoach.checked,
     }),
   );
 }
@@ -2514,6 +2524,7 @@ function restoreSettings() {
   if (!settings || typeof settings !== "object") return;
   nodes.exampleDrawing.checked = settings.exampleDrawing === true;
   nodes.candidateLed.checked = settings.candidateLed === true;
+  nodes.englishCoach.checked = settings.englishCoach === true;
   if (
     durations.some(
       (button) => Number(button.dataset.duration) === settings.durationMin,

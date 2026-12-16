@@ -26,6 +26,7 @@ pub struct RuntimeBootstrap<'a> {
     pub code_execution_disabled: bool,
     pub example_drawing_enabled: bool,
     pub candidate_led_enabled: bool,
+    pub english_coach_enabled: bool,
     pub coding_minutes: u32,
     pub behavioral_minutes: u32,
     pub profile: InterviewProfile,
@@ -88,6 +89,7 @@ pub fn bootstrap_with_rounds<'a>(
         code_execution_disabled,
         example_drawing_enabled,
         candidate_led_enabled,
+        english_coach_enabled,
     } = options;
     let example_drawing_enabled = example_drawing_enabled && !interview_mode.is_whiteboard();
     let problem = get_problem(problem_id);
@@ -111,6 +113,7 @@ pub fn bootstrap_with_rounds<'a>(
             code_execution_disabled,
             example_drawing_enabled,
             candidate_led_enabled,
+            english_coach_enabled,
         },
     );
 
@@ -123,6 +126,7 @@ pub fn bootstrap_with_rounds<'a>(
         code_execution_disabled,
         example_drawing_enabled,
         candidate_led_enabled,
+        english_coach_enabled,
         coding_minutes,
         behavioral_minutes,
         instructions,
