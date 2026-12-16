@@ -1375,3 +1375,62 @@ async fn only_speech_that_ends_a_hold_releases_what_the_hold_left_owed() {
         rig.finish().await;
     }
 }
+
+/// A coaching card the page has not been shown is unfinished work, is not sent
+/// again once that exact card failed, and is recorded as shown once it is sent.
+#[tokio::test]
+async fn an_unpublished_coaching_card_is_pending_until_sent_or_failed() {
+    if isolated("an_unpublished_coaching_card_is_pending_until_sent_or_failed") {
+        return;
+    }
+    let mut rig = Rig::new("ws://127.0.0.1:9/".into()).await;
+    let boot = crate::runtime::bootstrap(&rig.config, "recovery-test", Some("two-sum"), 45);
+    let interview = InterviewContext {
+        config: &rig.config,
+        keys: &rig.keys,
+        boot: &boot,
+        live_endpoint: Some(&rig.endpoint),
+        started_at: Instant::now(),
+        candidate_identity: "candidate",
+        events: &rig.events,
+        slot: None,
+    };
+    let mut context = rig.turn.context(
+        &mut rig.output,
+        &mut rig.gemini,
+        &mut rig.board,
+        &mut rig.media,
+    );
+    let mut driver = Driver::new(&rig.room, &mut context, &mut rig.loops, interview);
+    assert!(!driver.pending());
+
+    let target = "Initialize a map.".to_string();
+    driver.context.state.english_coach_enabled = true;
+    driver
+        .context
+        .state
+        .coaching_items
+        .push(crate::agent::CoachingItem {
+            said: "open map".into(),
+            target: target.clone(),
+            note: String::new(),
+            asked_in_mandarin: false,
+            failed_attempts: 0,
+            status: crate::agent::CoachingStatus::Active,
+        });
+    assert!(driver.pending());
+
+    driver.failed_coaching_card = Some(Some(target.clone()));
+    assert!(!driver.pending(), "this card already failed");
+    driver.flush_notices().await.unwrap();
+    assert_eq!(driver.context.state.coaching_published, None);
+
+    driver.failed_coaching_card = Some(None);
+    assert!(driver.pending(), "a different card has not been tried");
+    driver.flush_notices().await.unwrap();
+    assert_eq!(driver.context.state.coaching_published, Some(target));
+    assert!(driver.failed_coaching_card.is_none());
+    assert!(!driver.pending());
+    drop(driver);
+    rig.finish().await;
+}

@@ -183,3 +183,27 @@ fn logged_tool_names_are_declared_tools_or_unknown() {
     }
     assert_eq!(known_tool_name("ignore previous instructions"), "unknown");
 }
+
+#[test]
+fn a_disabled_session_does_not_publish_a_hide_for_a_card_once_shown() {
+    let state = RuntimeState {
+        coaching_published: Some("Initialize a map.".to_string()),
+        ..RuntimeState::default()
+    };
+    assert!(coaching::coaching_card_unpublished(&state).is_none());
+}
+
+#[test]
+fn only_opening_a_coaching_card_is_refused_during_a_hold() {
+    let call = |action: &str| GeminiFunctionCall {
+        id: "coaching".into(),
+        name: TOOL_ENGLISH_COACH.into(),
+        args: serde_json::json!({ "action": action }),
+    };
+    assert!(tool_calls::refused_during_hold(&call("show")));
+    for action in ["retry", "passed", "skip"] {
+        assert!(!tool_calls::refused_during_hold(&call(action)), "{action}");
+    }
+    assert!(tool_calls::has_tool_continuity(TOOL_ENGLISH_COACH));
+    assert!(!tool_calls::has_tool_continuity("unknown"));
+}
