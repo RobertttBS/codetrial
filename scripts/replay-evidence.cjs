@@ -21,6 +21,7 @@ const TOOLS = new Set([
   "log_hint",
   "record_framework_evidence",
   "end_interview",
+  "english_coaching",
 ]);
 
 function knownReplayTool(name) {

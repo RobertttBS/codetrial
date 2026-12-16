@@ -121,6 +121,7 @@ import {
   isAgent,
   modeIsWhiteboard,
   providerUiState,
+  parseCoachingCardMessage,
   receiveReportDelivery,
   sendStartupReceipt,
   startupSyncPayload,
@@ -680,6 +681,8 @@ const nodes = {
   captionsBar: document.querySelector("#captions-bar"),
   captionsText: document.querySelector("#captions-text"),
   captionUnclear: document.querySelector("#caption-unclear"),
+  coachCard: document.querySelector("#coach-card"),
+  coachCardTarget: document.querySelector("#coach-card-target"),
   timer: document.querySelector("#timer"),
   frameworkProgress: document.querySelector("#framework-progress"),
   frameworkHint: document.querySelector("#framework-hint"),
@@ -3028,6 +3031,7 @@ const reportRecovery = createReportRecovery({
   },
   offer: (ready, cooldown, cause) => {
     state.phase = "report_recovery";
+    applyCoachingCard(null);
     clearCandidateCaseUndo();
     if (strict) updateRunAvailability();
     if (!ready) stopEndingEscape();
@@ -3842,6 +3846,17 @@ function showFrameworkHint() {
   }, FRAMEWORK_HINT_MS);
 }
 
+function applyCoachingCard(target) {
+  if (!nodes.coachCard || !nodes.coachCardTarget) return;
+  if (target) {
+    nodes.coachCardTarget.textContent = target;
+    nodes.coachCard.hidden = false;
+  } else {
+    nodes.coachCardTarget.textContent = "";
+    nodes.coachCard.hidden = true;
+  }
+}
+
 function receiveControl(bytes, participant, room) {
   try {
     const message = JSON.parse(new TextDecoder().decode(bytes));
@@ -3892,6 +3907,11 @@ function receiveControl(bytes, participant, room) {
       frameworkPhases = message.phases;
       captureBoardCheckpoints(frameworkPhases);
       renderFrameworkProgress();
+    } else if (message.type === "coaching_card") {
+      const coachingCard = parseCoachingCardMessage(message);
+      if (coachingCard && state.phase === "live") {
+        applyCoachingCard(coachingCard.target);
+      }
     } else if (
       message.type === "round_state" &&
       message.round === "behavioral" &&
@@ -5024,6 +5044,7 @@ function endInterview(reason) {
   const startupPending = Boolean(state.interviewerReadiness) && !state.endsAt;
   const exampleFinished = exampleBoard?.finish();
   state.phase = "ending";
+  applyCoachingCard(null);
   if (startupPending) {
     state.practiceStartupEnd?.abort();
     state.interviewerReadiness.fail();
@@ -5373,6 +5394,7 @@ function reportRenderFailed(error, { offlineSummary }) {
   // have to work again.
   state.reportReceiving = false;
   state.phase = "ending";
+  applyCoachingCard(null);
   stopEndingClock();
   // Both of these speak for a report still on its way, and nothing is on its
   // way now.
@@ -5397,6 +5419,7 @@ function syncPracticeFocusButtons() {
 }
 
 function renderReport() {
+  applyCoachingCard(null);
   if (strict) updateRunAvailability();
   // The interview is over. Both report paths, agent-sent and offline, land
   // here, so this is the one place that has to stop the render loop and the

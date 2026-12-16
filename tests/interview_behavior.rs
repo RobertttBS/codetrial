@@ -202,7 +202,7 @@ impl Conversation {
                 .json(&json!({
                     "systemInstruction": { "parts": [{ "text": self.instructions }] },
                     "contents": self.contents,
-                    "tools": [{ "functionDeclarations": live_tool_declarations(self.state.interview_loop, self.state.interview_mode, self.state.example_drawing_enabled) }],
+                    "tools": [{ "functionDeclarations": live_tool_declarations(self.state.interview_loop, self.state.interview_mode, self.state.example_drawing_enabled, self.state.english_coach_enabled) }],
                     "generationConfig": { "temperature": 0.7 },
                 }))
                 .send()

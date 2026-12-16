@@ -105,6 +105,8 @@ impl Default for RuntimeState {
             thinking_released_at: None,
             thinking_notice: None,
             framework_published: Vec::new(),
+            coaching_items: Vec::new(),
+            coaching_published: None,
             thinking_unheard_reply: false,
             recovery_reply_pending: false,
             framework_evidence: Vec::new(),

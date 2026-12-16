@@ -106,3 +106,26 @@ pub(crate) fn bounded_model_text(text: &str, max_chars: usize) -> String {
 pub(crate) fn breaks_a_prompt_line(character: char) -> bool {
     character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
 }
+
+pub(super) fn profile_text(value: Option<&serde_json::Value>) -> String {
+    bounded_profile_text(value, super::MAX_PROFILE_TEXT_CHARS)
+}
+
+pub(super) fn bounded_profile_text(value: Option<&serde_json::Value>, max_chars: usize) -> String {
+    let normalized = value
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .chars()
+        .map(|character| {
+            if character.is_control() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    normalized.chars().take(max_chars).collect()
+}

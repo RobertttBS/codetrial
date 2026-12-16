@@ -26,4 +26,5 @@ pub(crate) const READ_CONSTRAINTS_USE: &str = "Read the problem's input limits a
 pub const TOOL_LOG_HINT: &str = "log_hint";
 pub const TOOL_RECORD_FRAMEWORK_EVIDENCE: &str = "record_framework_evidence";
 pub const TOOL_END_INTERVIEW: &str = "end_interview";
+pub const TOOL_ENGLISH_COACH: &str = "english_coaching";
 pub const AGENT_NAME: &str = "Jim";

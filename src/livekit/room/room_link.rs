@@ -434,3 +434,21 @@ pub(in crate::livekit) async fn observe_retry_backoff(
 #[cfg(test)]
 #[path = "../../../tests/unit/livekit/room/room_link.rs"]
 mod tests;
+
+/// A packet for the browser, on the topic it is listening to.
+///
+/// The three fields here are what decide whether the message arrives at all:
+/// an unreliable one may be dropped on a bad network, and one with no topic
+/// lands on a channel nothing reads. Built in one place because it was written
+/// out at four call sites, where each field was free to go missing on its own.
+pub(in crate::livekit) fn browser_packet(
+    topic: &str,
+    message: &serde_json::Value,
+) -> Result<DataPacket, serde_json::Error> {
+    Ok(DataPacket {
+        payload: serde_json::to_vec(message)?,
+        topic: Some(topic.to_string()),
+        reliable: true,
+        ..Default::default()
+    })
+}

@@ -419,6 +419,16 @@ export function reportReceiptPayload(deliveryId) {
   return { type: "report_received", deliveryId };
 }
 
+export function parseCoachingCardMessage(message) {
+  if (message?.type !== "coaching_card") return null;
+  if (message.target === null) return { target: null };
+  if (typeof message.target === "string") {
+    const trimmed = message.target.trim();
+    return trimmed ? { target: trimmed } : { target: null };
+  }
+  return null;
+}
+
 export async function startupReceipt(payload) {
   try {
     return { type: "startup_received", deliveryId: await sha256Hex(payload) };

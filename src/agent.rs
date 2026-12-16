@@ -23,6 +23,7 @@ pub(crate) use turn_taking::{
     editor_review_allowed, owed_context, owed_context_after_briefing, thinking_change,
     thinking_check_in, thinking_owes_context, thinking_resume, with_thinking_debt,
 };
+mod coaching;
 mod code_work;
 pub(crate) mod communication;
 mod evidence;
@@ -108,7 +109,9 @@ pub use report::{
 pub(crate) use report::{SELF_REVIEW_REPLACEMENT, SUCCESS_CRITERION_REPLACEMENT};
 pub use value::json_number;
 pub(crate) use value::{bounded_model_text, json_int, python_truthy, truthy_string, value_string};
+use value::{bounded_profile_text, profile_text};
 
+pub use coaching::{CoachingItem, CoachingStatus, active_coaching_target, apply_coaching_tool};
 pub use code_work::{Analysis, TestedCode, code_untouched, code_written};
 use code_work::{
     MAX_WRITTEN_TABLE, anchor_analysis, runner_unavailable_on_screen, split_comments, starter,
@@ -651,29 +654,6 @@ pub fn interview_profile_json(profile: &InterviewProfile) -> serde_json::Value {
     })
 }
 
-fn profile_text(value: Option<&serde_json::Value>) -> String {
-    bounded_profile_text(value, MAX_PROFILE_TEXT_CHARS)
-}
-
-fn bounded_profile_text(value: Option<&serde_json::Value>, max_chars: usize) -> String {
-    let normalized = value
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default()
-        .chars()
-        .map(|character| {
-            if character.is_control() {
-                ' '
-            } else {
-                character
-            }
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    normalized.chars().take(max_chars).collect()
-}
-
 /// The state one interview carries from its first turn to its report. An open
 /// record: the agent modules and the room loop each read and settle their own
 /// fields of it, so all of them are public.
@@ -720,6 +700,11 @@ pub struct RuntimeState {
     /// The checklist the page was last told, cleared when the candidate rejoins
     /// with an empty one; see `framework_progress_unpublished`.
     pub framework_published: Vec<&'static str>,
+    /// Live English coaching items opened during this session.
+    pub coaching_items: Vec<CoachingItem>,
+    /// The coaching card sentence the page was last told, cleared when the
+    /// candidate rejoins so an active card is republished.
+    pub coaching_published: Option<String>,
     /// A reply the hold dropped is still in the model's history, and the
     /// release has to say so; see `thinking_resume`.
     pub thinking_unheard_reply: bool,
