@@ -589,6 +589,69 @@ async fn uncertain_speech_is_clarified_without_crediting_or_correcting_it() {
     }
 }
 
+#[tokio::test]
+#[ignore = "needs GOOGLE_API_KEY and makes Gemini requests; run scripts/interview-behavior-check.sh"]
+async fn english_coach_models_a_mandarin_rescue_and_confirms_a_possible_mishearing() {
+    let backend = Backend::from_env();
+    let problem = get_problem(Some("two-sum"));
+    // "How do I say: move the right pointer one step to the right?"
+    let rescue = "\u{6211}\u{4e0d}\u{77e5}\u{9053}\u{600e}\u{9ebc}\u{7528}\u{82f1}\u{6587}\u{8aaa}\u{ff1a}\u{628a}\u{53f3}\u{6307}\u{6a19}\u{5f80}\u{53f3}\u{79fb}\u{4e00}\u{683c}";
+    for (line, rescued) in [
+        (rescue, true),
+        ("I will use a cash nap to restore the in this is.", false),
+    ] {
+        let options = codetrial::runtime::RuntimeOptions {
+            english_coach_enabled: true,
+            interview_loop: InterviewLoop::CodingOnly,
+            ..Default::default()
+        };
+        let mut conversation = Conversation {
+            client: live_client(),
+            backend: backend.clone(),
+            instructions: build_instructions_for_plan(problem, 45, &options),
+            contents: vec![
+                json!({ "role": "user", "parts": [{ "text": "I am ready." }] }),
+                json!({ "role": "model", "parts": [{ "text": "Great. Walk me through how you would approach this." }] }),
+            ],
+            state: RuntimeState {
+                english_coach_enabled: true,
+                interview_loop: InterviewLoop::CodingOnly,
+                ..RuntimeState::for_problem(problem)
+            },
+        };
+        let turn = conversation.say(line).await;
+        println!("rescued={rescued}: {}", turn.reply);
+        let items = &conversation.state.coaching_items;
+        if rescued {
+            assert!(
+                items.iter().any(|item| item.asked_in_mandarin),
+                "no coaching card for a Mandarin rescue: {items:?}"
+            );
+            assert!(
+                turn.reply.is_ascii(),
+                "did not coach in English: {}",
+                turn.reply
+            );
+            let sentences = turn
+                .reply
+                .split_inclusive(['.', '!', '?'])
+                .filter(|sentence| sentence.chars().any(char::is_alphabetic))
+                .count();
+            assert!(sentences <= 4, "over four sentences: {}", turn.reply);
+        } else {
+            assert!(
+                items.is_empty(),
+                "coached a line that may have been misheard: {items:?}"
+            );
+            assert!(
+                questions(&turn.reply).next().is_some(),
+                "did not ask what the candidate meant: {}",
+                turn.reply
+            );
+        }
+    }
+}
+
 /// One scripted candidate per problem, and every rule the prompt states that a
 /// transcript can show. Failures are collected rather than asserted one at a
 /// time, so a run reports everything it saw.

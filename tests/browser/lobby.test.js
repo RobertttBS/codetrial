@@ -17798,3 +17798,82 @@ lobbyTest("hero text stays clear of Start with enlarged text", async (page) => {
     );
   }
 });
+
+lobbyTest(
+  "English Coach survives reload, is restored by a setup and is sent on start",
+  async (page) => {
+    const toggle = page.locator("#enable-english-coach");
+    const open = async () => {
+      await lobby(page);
+      await page.locator(".advanced-settings > summary").click();
+    };
+    await open();
+    assert.equal(await toggle.isChecked(), false);
+    await toggle.check();
+    await open();
+    assert.equal(await toggle.isChecked(), true);
+
+    await page.click("#open-session-presets");
+    await saveSetup(page, "Coached");
+    assert.equal((await storedSetups(page))[0].settings.englishCoach, true);
+    await page.click("#close-session-presets");
+    await toggle.uncheck();
+    await page.click("#open-session-presets");
+    await page.selectOption("#session-preset", "Coached");
+    await page.click("#apply-session-preset");
+    assert.equal(await toggle.isChecked(), true);
+
+    await open();
+    await page.click("#start");
+    await page.waitForURL(/\/interview/);
+    assert.equal(new URL(page.url()).searchParams.get("englishCoach"), "1");
+  },
+);
+
+lobbyTest(
+  "Copy Markdown in saved history copies the notes, with what loads on opening",
+  async (page) => {
+    const payload = {
+      id: "coached",
+      problemId: EASY[0],
+      problemTitle: "Coached attempt",
+      language: "python",
+      date: "2026-01-01T00:00:00Z",
+      code: "print(1)",
+      report: {
+        decision: "HIRE",
+        englishCoachingNotes: [
+          {
+            said: "open a hash map",
+            phrasing: "initialize a hash map",
+            note: "Use initialize.",
+            status: "Practiced live",
+          },
+        ],
+      },
+    };
+    reports = [{ id: payload.id, problemId: payload.problemId, payload }];
+    await page.addInitScript(() => {
+      window.copied = [];
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (text) => window.copied.push(text) },
+      });
+    });
+    await lobby(page);
+    const row = page.locator("#attempt-history > li");
+    const preview = row.locator("[data-markdown-preview]");
+    assert.doesNotMatch(await preview.inputValue(), /leetcode\.com/);
+    await row.getByRole("button", { name: "Open report" }).click();
+    await page.waitForFunction(() =>
+      document
+        .querySelector("#attempt-history [data-markdown-preview]")
+        .value.includes("leetcode.com/problems/"),
+    );
+    await row.getByRole("button", { name: "Copy Markdown" }).click();
+    await row.getByText("Copied!").waitFor();
+    const copied = await page.evaluate(() => window.copied);
+    assert.deepEqual(copied, [await preview.inputValue()]);
+    assert.match(copied[0], /## English Coaching Notes/);
+    assert.match(copied[0], /initialize a hash map/);
+  },
+);

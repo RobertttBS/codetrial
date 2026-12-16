@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { storeReportPracticeFocus } from "../../web/problem-picker.js";
+import { mountMarkdownCopy, reportMarkdown } from "../../web/render.js";
+import { sanitizeReport } from "../../web/lib.js";
 import { functionBody, read } from "./source.js";
 
 test("replay Practice this stores the selected item with its problem and stays on failure", async () => {
@@ -138,5 +140,89 @@ test("replay Practice this stores the selected item with its problem and stays o
       status.textContent,
       storageFails ? "Could not save this practice focus." : "",
     );
+  }
+});
+
+test("replay mounts Copy Markdown only for a report with coaching notes", async () => {
+  const body = functionBody(read("web/replay.js"), "loadReport");
+  const notes = [
+    {
+      said: "open a hash map",
+      phrasing: "initialize a hash map",
+      note: "Use initialize.",
+      status: "Practiced live",
+    },
+  ];
+
+  for (const report of [{ englishCoachingNotes: notes }, {}]) {
+    let click;
+    const copied = [];
+    const parts = {
+      "[data-copy-markdown]": {
+        addEventListener: (_, handler) => {
+          click = handler;
+        },
+        setAttribute() {},
+        removeAttribute() {},
+      },
+      "[data-copy-markdown-status]": { textContent: "" },
+      "[data-markdown-preview]": { value: "" },
+    };
+    const nodes = {
+      code: { hidden: true },
+      board: {},
+      report: {
+        textContent: "",
+        innerHTML: "",
+        querySelector: (selector) => parts[selector] ?? null,
+        querySelectorAll: () => [],
+      },
+    };
+    const scope = {
+      selected: "recording-1",
+      drawn: false,
+      nodes,
+      latest: { language: "python", code: "print(1)" },
+      fetch: async () => ({
+        ok: true,
+        json: async () => ({
+          reports: [
+            {
+              payload: {
+                interviewId: "interview-1",
+                problemId: "example",
+                problemTitle: "Example",
+                report,
+              },
+            },
+          ],
+        }),
+      }),
+      sanitizeReport,
+      reportMarkup: () => "<section></section>",
+      reportMarkdown,
+      unclearLinesOf: () => [],
+      mountFinalCodeCopy() {},
+      mountMarkdownCopy: (root, getMarkdown) =>
+        mountMarkdownCopy(root, getMarkdown, {
+          writeText: async (text) => copied.push(text),
+        }),
+      loadOriginalProblem: () => Promise.resolve(),
+    };
+    const loadReport = new Function(
+      ...Object.keys(scope),
+      `${body}\n}\nreturn loadReport;`,
+    )(...Object.values(scope));
+
+    await loadReport("interview-1", "recording-1");
+    if (!report.englishCoachingNotes) {
+      assert.equal(click, undefined);
+      continue;
+    }
+    await click();
+    assert.equal(copied.length, 1);
+    assert.equal(copied[0], parts["[data-markdown-preview]"].value);
+    assert.match(copied[0], /## English Coaching Notes/);
+    assert.match(copied[0], /initialize a hash map/);
   }
 });
