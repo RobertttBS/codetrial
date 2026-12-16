@@ -292,6 +292,7 @@ function pageHarness(phase = "live") {
       scope.deliveryGrace = 0;
     },
     clearCandidateCaseUndo: () => {},
+    applyCoachingCard: () => {},
     stopAvatar: () => events.push("stop-avatar"),
     stopLocalMedia: () => events.push("stop-media"),
     localRecording: { dispose() {}, stop: async () => {} },

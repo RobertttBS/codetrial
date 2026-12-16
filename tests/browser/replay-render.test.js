@@ -520,6 +520,11 @@ test("the report card this page renders names no finding either", () => {
       },
     },
     { code: "" },
+    {
+      englishCoachingNotes: [
+        { said: "Sxstr", phrasing: "Sximp", note: "Sxwhy", status: "Sxev" },
+      ],
+    },
     { unclearLines: ["Sxnote"] },
     // A whiteboard interview: the board timeline in place of the code block,
     // and the coding steps under the names the candidate was shown. Replay
@@ -653,6 +658,17 @@ test("the report card this page renders names no finding either", () => {
     said,
     new Set([
       "(.md)",
+      "English",
+      "Coaching",
+      "Notes",
+      "said",
+      "asked",
+      "Natural",
+      "phrasing",
+      "note",
+      "Status",
+      "Markdown",
+      "Show",
       "(Sxlang)",
       "(editor",
       "(none",

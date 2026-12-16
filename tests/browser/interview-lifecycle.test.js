@@ -350,6 +350,7 @@ test("the actual connection preserves refusal reasons and gates the init deadlin
       currentCode: () => "",
       exampleDrawingEnabled: true,
       candidateLedEnabled: false,
+      englishCoachEnabled: false,
       whiteboard: false,
       stopPreflight() {},
       stopLocalMedia: () => {
