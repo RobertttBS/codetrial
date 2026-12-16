@@ -59,6 +59,7 @@ test("receiveControl updates #coach-card only while live and ignores captions", 
   const nodes = {
     coachCard: { hidden: true },
     coachCardTarget: { textContent: "" },
+    coachCardStatus: { textContent: "" },
     captionsBar: { hidden: true },
     captionsText: { textContent: "" },
   };
@@ -80,6 +81,10 @@ test("receiveControl updates #coach-card only while live and ignores captions", 
   receiveControl(encode({ type: "coaching_card", target: sentence }));
   assert.equal(nodes.coachCard.hidden, false);
   assert.equal(nodes.coachCardTarget.textContent, sentence);
+  assert.equal(
+    nodes.coachCardStatus.textContent,
+    `Say it like this: ${sentence}`,
+  );
 
   captions.updateCaptions("you", "I open a hash map", "you-1");
   t.mock.timers.tick(300);
@@ -90,6 +95,7 @@ test("receiveControl updates #coach-card only while live and ignores captions", 
   receiveControl(encode({ type: "coaching_card", target: null }));
   assert.equal(nodes.coachCard.hidden, true);
   assert.equal(nodes.coachCardTarget.textContent, "");
+  assert.equal(nodes.coachCardStatus.textContent, "");
 
   state.phase = "ending";
   receiveControl(encode({ type: "coaching_card", target: sentence }));
@@ -134,7 +140,11 @@ test("interview page shows coaching card, keeps it across candidate captions, an
     }
   }, sentence);
 
+  const status = page.locator("#coach-card-status");
+  assert.equal(await status.getAttribute("role"), "status");
+  assert.equal(await status.evaluate((node) => node.closest("[hidden]")), null);
   await card.waitFor({ state: "visible" });
+  assert.equal(await status.textContent(), `Say it like this: ${sentence}`);
   assert.equal(await target.textContent(), sentence);
 
   await page.evaluate(async () => {

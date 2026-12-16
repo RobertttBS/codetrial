@@ -684,6 +684,7 @@ const nodes = {
   captionUnclear: document.querySelector("#caption-unclear"),
   coachCard: document.querySelector("#coach-card"),
   coachCardTarget: document.querySelector("#coach-card-target"),
+  coachCardStatus: document.querySelector("#coach-card-status"),
   timer: document.querySelector("#timer"),
   frameworkProgress: document.querySelector("#framework-progress"),
   frameworkHint: document.querySelector("#framework-hint"),
@@ -3848,7 +3849,12 @@ function showFrameworkHint() {
 }
 
 function applyCoachingCard(target) {
-  if (!nodes.coachCard || !nodes.coachCardTarget) return;
+  if (!nodes.coachCard || !nodes.coachCardTarget || !nodes.coachCardStatus)
+    return;
+  // The live region stays rendered: text written into a hidden one is not read.
+  nodes.coachCardStatus.textContent = target
+    ? `Say it like this: ${target}`
+    : "";
   if (target) {
     nodes.coachCardTarget.textContent = target;
     nodes.coachCard.hidden = false;
