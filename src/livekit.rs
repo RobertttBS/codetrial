@@ -1801,6 +1801,7 @@ fn initial_runtime_state(boot: &RuntimeBootstrap<'_>, started_at: Instant) -> Ru
         code_execution_disabled: boot.code_execution_disabled,
         example_drawing_enabled: boot.example_drawing_enabled,
         candidate_led_enabled: boot.candidate_led_enabled,
+        english_coach_enabled: boot.english_coach_enabled,
         coding_minutes: boot.coding_minutes,
         behavioral_minutes: boot.behavioral_minutes,
         context_compression: boot.context_compression,

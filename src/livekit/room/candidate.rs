@@ -245,6 +245,7 @@ pub(in crate::livekit) fn candidate_bootstrap<'a>(
             examples_hidden: candidate.examples_hidden,
             example_drawing_enabled: candidate.example_drawing_enabled,
             candidate_led_enabled: candidate.candidate_led_enabled,
+            english_coach_enabled: candidate.english_coach_enabled,
             interview_mode: candidate.interview_mode,
             code_execution_disabled: candidate.code_execution_disabled
                 && !candidate.interview_mode.is_whiteboard(),

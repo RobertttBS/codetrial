@@ -369,6 +369,7 @@ pub struct RuntimeOptions {
     pub code_execution_disabled: bool,
     pub example_drawing_enabled: bool,
     pub candidate_led_enabled: bool,
+    pub english_coach_enabled: bool,
 }
 
 pub fn build_instructions_for_plan(
@@ -387,6 +388,7 @@ pub fn build_instructions_for_plan(
         code_execution_disabled,
         example_drawing_enabled,
         candidate_led_enabled,
+        english_coach_enabled: _,
     } = options;
     let metadata = problem.question_metadata();
     let [_, optimal_point, pitfalls_point] = metadata.expected_discussion_points;

@@ -93,6 +93,7 @@ impl Default for RuntimeState {
             code_execution_disabled: false,
             example_drawing_enabled: false,
             candidate_led_enabled: false,
+            english_coach_enabled: false,
             coding_minutes: 37,
             behavioral_minutes: 8,
             round_transition_seen: false,
