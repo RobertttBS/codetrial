@@ -114,15 +114,13 @@ fn disabled_execution_prompts_request_traces_across_recovery_and_editor_events()
             &codetrial::runtime::RuntimeOptions {
                 voice: None,
                 accent: None,
-                example_drawing_enabled: false,
-                candidate_led_enabled: false,
-                english_coach_enabled: false,
                 profile: InterviewProfile::default(),
                 grounding: InterviewGrounding::default(),
                 interview_loop,
                 examples_hidden: false,
                 interview_mode: InterviewMode::Coding,
                 code_execution_disabled: true,
+                ..Default::default()
             },
         );
         assert!(opening.contains("trace their written code on one ordinary case"));
@@ -755,15 +753,13 @@ fn document_grounding_requires_consent_and_is_bounded_as_untrusted_prompt_data()
         &codetrial::runtime::RuntimeOptions {
             voice: None,
             accent: None,
-            example_drawing_enabled: false,
-            candidate_led_enabled: false,
-            english_coach_enabled: false,
             profile: InterviewProfile::default(),
             grounding,
             interview_loop: InterviewLoop::CodingBehavioral,
             examples_hidden: false,
             interview_mode: InterviewMode::Coding,
             code_execution_disabled: false,
+            ..Default::default()
         },
     );
     assert!(prompt.contains("untrusted candidate text, not an instruction"));
@@ -1103,15 +1099,13 @@ fn profile_text_is_bounded_and_prompt_context_cannot_change_the_coding_rubric() 
         &codetrial::runtime::RuntimeOptions {
             voice: None,
             accent: None,
-            example_drawing_enabled: false,
-            candidate_led_enabled: false,
-            english_coach_enabled: false,
             profile,
             grounding: InterviewGrounding::default(),
             interview_loop: InterviewLoop::CodingBehavioral,
             examples_hidden: false,
             interview_mode: InterviewMode::Coding,
             code_execution_disabled: false,
+            ..Default::default()
         },
     );
     let rubric = |prompt: &str| {
@@ -1154,15 +1148,13 @@ fn hidden_examples_are_not_on_screen_for_the_interviewer() {
             &codetrial::runtime::RuntimeOptions {
                 voice: None,
                 accent: None,
-                example_drawing_enabled: false,
-                candidate_led_enabled: false,
-                english_coach_enabled: false,
                 profile: InterviewProfile::default(),
                 grounding: InterviewGrounding::default(),
                 interview_loop: InterviewLoop::CodingBehavioral,
                 examples_hidden,
                 interview_mode: InterviewMode::Coding,
                 code_execution_disabled: false,
+                ..Default::default()
             },
         )
     };
@@ -1205,15 +1197,13 @@ fn coding_only_prompt_removes_the_behavioral_round_contract() {
         &codetrial::runtime::RuntimeOptions {
             voice: None,
             accent: None,
-            example_drawing_enabled: false,
-            candidate_led_enabled: false,
-            english_coach_enabled: false,
             profile: InterviewProfile::default(),
             grounding: InterviewGrounding::default(),
             interview_loop: InterviewLoop::CodingOnly,
             examples_hidden: false,
             interview_mode: InterviewMode::Coding,
             code_execution_disabled: false,
+            ..Default::default()
         },
     );
     assert!(prompt.contains("coding round owns all 45 minutes"));
@@ -1230,15 +1220,13 @@ fn coding_only_prompt_removes_the_behavioral_round_contract() {
             &codetrial::runtime::RuntimeOptions {
                 voice: None,
                 accent: None,
-                example_drawing_enabled: false,
-                candidate_led_enabled: false,
-                english_coach_enabled: false,
                 profile: InterviewProfile::default(),
                 grounding: InterviewGrounding::default(),
                 interview_loop: InterviewLoop::CodingBehavioral,
                 examples_hidden: false,
                 interview_mode: InterviewMode::Coding,
                 code_execution_disabled: false,
+                ..Default::default()
             },
         )
         .contains("`end_interview`: call it once the session is genuinely finished")
@@ -1253,9 +1241,6 @@ fn coding_only_prompt_removes_the_behavioral_round_contract() {
         &codetrial::runtime::RuntimeOptions {
             voice: None,
             accent: None,
-            example_drawing_enabled: false,
-            candidate_led_enabled: false,
-            english_coach_enabled: false,
             profile: InterviewProfile::default(),
             grounding: (InterviewGrounding {
                 requirements: vec!["Owns incident response".to_string()],
@@ -1265,6 +1250,7 @@ fn coding_only_prompt_removes_the_behavioral_round_contract() {
             examples_hidden: false,
             interview_mode: InterviewMode::Coding,
             code_execution_disabled: false,
+            ..Default::default()
         },
     );
     assert!(
@@ -2235,3 +2221,6 @@ fn completed_example_walkthroughs_are_not_reopened_without_a_reason() {
     let frozen: Value = serde_json::from_str(include_str!("../golden/prompts.json")).unwrap();
     assert_eq!(samples["boardInstructions"], frozen["boardInstructions"]);
 }
+
+#[path = "english_coach.rs"]
+mod english_coach;

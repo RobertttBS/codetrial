@@ -243,3 +243,5 @@ async fn token_makes_no_room_service_call_unless_provisioning_is_enabled() {
     stub.shutdown().await;
     remove_database(db_path).await;
 }
+
+include!("english_coach.rs");
