@@ -15,6 +15,7 @@ fn a_self_review_check_with_multiple_policy_violations_is_dropped_once() {
         rounds(true),
         InterviewMode::Coding,
         true,
+        false,
     )
     .unwrap();
     assert_eq!(salvage.removed.checks, 1);

@@ -13,10 +13,12 @@
 use ::livekit::prelude::{DataPacket, Room, RoomEvent};
 use std::time::Duration;
 
+#[cfg(test)]
+use crate::agent::final_report;
 use crate::agent::{
-    ModelInputKind, ReportPromptInput, RuntimeState, final_report, format_test_run,
+    ModelInputKind, ReportPromptInput, RuntimeState, final_report_with_coach, format_test_run,
     framework_evidence_json, interview_contract_json, report_prompt,
-    report_system_instruction_for_examples, rolling_assessment, transcript_for_report,
+    report_system_instruction_for_coach, rolling_assessment, transcript_for_report,
 };
 use crate::gemini::{GeminiKeys, ReportMaterial, generate_report_with_keys};
 use crate::runtime::{RuntimeBootstrap, TOPIC_REPORT};
@@ -50,9 +52,10 @@ fn freeze_report_prompt(
         ModelInputKind::FinalReport,
         &format!(
             "{}\n\n{prompt}",
-            report_system_instruction_for_examples(
+            report_system_instruction_for_coach(
                 boot.interview_mode,
-                boot.example_drawing_enabled
+                boot.example_drawing_enabled,
+                boot.english_coach_enabled,
             )
         ),
     );
@@ -137,6 +140,7 @@ pub(super) async fn generate_report_bounded(
                 mode: boot.interview_mode,
                 drawing_received,
                 example_drawing_enabled: boot.example_drawing_enabled,
+                english_coach_enabled: boot.english_coach_enabled,
                 boards,
             },
             boot.problem,
@@ -945,8 +949,9 @@ fn report_value(
     // report against that same evidence, independently of whether the lobby
     // offered the optional coding exercise drawing control.
     let drawing_received = state.board_snapshots > 0;
+    let english_coach_enabled = boot.english_coach_enabled || state.english_coach_enabled;
     let mut report = match generated {
-        Ok(Ok(raw)) => final_report(
+        Ok(Ok(raw)) => final_report_with_coach(
             Some(&raw),
             state.hints_used,
             None,
@@ -954,8 +959,10 @@ fn report_value(
             crate::agent::ReportRounds::of(state),
             boot.interview_mode,
             drawing_received,
+            english_coach_enabled,
+            &state.coaching_items,
         ),
-        Ok(Err(error)) => final_report(
+        Ok(Err(error)) => final_report_with_coach(
             None,
             state.hints_used,
             Some(&report_error_note(
@@ -969,13 +976,15 @@ fn report_value(
             crate::agent::ReportRounds::of(state),
             boot.interview_mode,
             drawing_received,
+            english_coach_enabled,
+            &state.coaching_items,
         ),
 
         // `Elapsed` Displays as "deadline has elapsed", which does not say
         // whose deadline. Not "Gemini did not answer" either: the deadline
         // covers the repairs and the retry waits too, so it also runs out on a
         // Gemini that answered every time with something unusable.
-        Err(_) => final_report(
+        Err(_) => final_report_with_coach(
             None,
             state.hints_used,
             Some(&report_error_note(
@@ -995,6 +1004,8 @@ fn report_value(
             crate::agent::ReportRounds::of(state),
             boot.interview_mode,
             drawing_received,
+            english_coach_enabled,
+            &state.coaching_items,
         ),
     };
     stamp_report_debrief(&mut report, boot, state);

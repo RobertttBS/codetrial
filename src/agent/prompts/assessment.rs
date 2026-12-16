@@ -854,12 +854,20 @@ const WHITEBOARD_SCORING: &str = r#"1. codingScore — the solution the candidat
 /// one string rather than fragments: a reviewer reads it end to end, and a rule
 /// that arrives in pieces is one somebody has to reassemble to check.
 pub fn report_system_instruction(mode: InterviewMode) -> String {
-    report_system_instruction_for_examples(mode, false)
+    report_system_instruction_for_coach(mode, false, false)
 }
 
 pub fn report_system_instruction_for_examples(mode: InterviewMode, enabled: bool) -> String {
+    report_system_instruction_for_coach(mode, enabled, false)
+}
+
+pub fn report_system_instruction_for_coach(
+    mode: InterviewMode,
+    example_drawing_enabled: bool,
+    english_coach_enabled: bool,
+) -> String {
     let rubric_version = RUBRIC_VERSION;
-    let example_policy = if mode.is_whiteboard() || !enabled {
+    let example_policy = if mode.is_whiteboard() || !example_drawing_enabled {
         String::new()
     } else {
         format!(
@@ -932,7 +940,7 @@ pub fn report_system_instruction_for_examples(mode: InterviewMode, enabled: bool
                  clarification, as the rule on typed editor comments above says.\n ",
         )
     };
-    format!(
+    let mut instruction = format!(
         r#"You are the hiring-committee reviewer for a technical interview. Evaluate
 the candidate strictly but fairly, like a FAANG debrief, from the interview brief
 you are given.{example_policy}
@@ -1078,8 +1086,26 @@ substantially incomplete; 0–39 = directly observed incorrect or missing despit
 clear opportunity. A zero is observed performance, never a substitute for `null`.
 Evidence confidence is not
 performance and must never become a phase score."#
-    )
+    );
+    if english_coach_enabled {
+        instruction.push_str("\n\n");
+        instruction.push_str(ENGLISH_COACH_REPORT_RULES);
+    }
+    instruction
 }
+
+const ENGLISH_COACH_REPORT_RULES: &str = r#"ENGLISH COACH REPORT RULES:
+- Also include `minorSlips` (0 to 8 items), each an object with `said`, `phrasing`, and `note`.
+- From the candidate's transcript only, collect minor English slips that did not interfere with understanding (articles, singular/plural forms, or tense endings):
+  - `said`: quote the candidate's original phrasing.
+  - `phrasing`: provide natural interview phrasing.
+  - `note`: write one short English sentence explaining why.
+- Return `[]` for `minorSlips` when there are no qualifying minor slips.
+- Do not include suspected speech-recognition errors in `minorSlips`.
+- Do not repeat sentences that Jim already coached live during the session.
+- English mistakes, live coaching turns, and Mandarin phrasing help requests must never affect `codingScore`, `communicationScore`, `decision`, or `frameworkAssessment` phase scores.
+- Repeating a sentence that Jim supplied during live coaching is not evidence of the candidate's own engineering reasoning.
+- `summary`, `codingFeedback`, `communicationFeedback`, `improvementPlan`, and `followUps` must never comment on the candidate's English; place all English phrasing notes only in `minorSlips`."#;
 
 /// The brief, which is the request; `report_system_instruction` carries the
 /// rest.

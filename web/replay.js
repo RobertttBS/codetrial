@@ -10,7 +10,12 @@
 // `/api/reports` sync module the lobby uses, and repurposing it would break the
 // section it already serves.
 
-import { reportMarkup, mountFinalCodeCopy } from "/render.js";
+import {
+  reportMarkup,
+  reportMarkdown,
+  mountFinalCodeCopy,
+  mountMarkdownCopy,
+} from "/render.js";
 import { loadOriginalProblem } from "/report-original-problem.js";
 import {
   modeLabel,
@@ -531,6 +536,21 @@ async function loadReport(interviewId, recordingId) {
     });
   }
   mountFinalCodeCopy(nodes.report, final.code);
+  if (Array.isArray(report.englishCoachingNotes)) {
+    mountMarkdownCopy(nodes.report, () =>
+      reportMarkdown({
+        report,
+        problemTitle: saved.problemTitle || "",
+        problemPage: problemId,
+        language: final.language,
+        code: final.code,
+        board: final.board,
+        transcript: null,
+        at: saved.date ? new Date(saved.date).toLocaleString() : "",
+        unclearLines: unclearLinesOf(saved.unclearLines),
+      }),
+    );
+  }
   void loadOriginalProblem(
     nodes.report,
     problemId,

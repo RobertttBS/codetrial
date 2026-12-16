@@ -412,3 +412,92 @@ fn the_candidate_ack_matches_the_receipt_the_agent_accepts() {
     assert!(!is_final_report(br#"{"reportRecovery":{}}"#));
     assert!(!is_final_report(b"invalid"));
 }
+
+#[test]
+fn report_value_and_frozen_prompt_honor_english_coach_across_success_and_fallback() {
+    let config = report_test_config();
+    let boot_on = crate::runtime::bootstrap_with_rounds(
+        &config,
+        "interview-coach-on",
+        Some("two-sum"),
+        45,
+        crate::runtime::RuntimeOptions {
+            english_coach_enabled: true,
+            ..Default::default()
+        },
+    );
+    let mut state = RuntimeState {
+        english_coach_enabled: true,
+        behavioral_round_started: true,
+        ..RuntimeState::default()
+    };
+    state
+        .transcript
+        .push(format!("Candidate: {SUFFICIENT_SPEECH}"));
+    state.coaching_items.push(crate::agent::CoachingItem {
+        said: "open a hash map".to_string(),
+        target: "initialize a hash map".to_string(),
+        note: "Use initialize for data structures.".to_string(),
+        asked_in_mandarin: false,
+        failed_attempts: 0,
+        status: crate::agent::CoachingStatus::Practiced,
+    });
+
+    let prompt = freeze_report_prompt(&boot_on, &mut state, 10.0, false);
+    assert_eq!(
+        state.evidence_ledger.metrics.final_report_prompt_bytes,
+        (crate::agent::report_system_instruction_for_coach(
+            crate::agent::InterviewMode::Coding,
+            false,
+            true,
+        )
+        .len()
+            + 2
+            + prompt.len()) as u64
+    );
+
+    let mut raw = crate::gemini::tests::valid_report();
+    raw["minorSlips"] = serde_json::json!([
+        {
+            "said": "O of n square",
+            "phrasing": "O of n squared",
+            "note": "Use squared."
+        }
+    ]);
+    let ok_report = report_value(
+        &boot_on,
+        &mut state,
+        "candidate_ended",
+        &GeminiKeys::single("test"),
+        Ok(Ok(raw.clone())),
+    );
+    assert!(ok_report.get("incomplete").is_none());
+    assert!(ok_report.get("minorSlips").is_none());
+    let ok_notes = ok_report["englishCoachingNotes"].as_array().unwrap();
+    assert_eq!(ok_notes.len(), 2);
+    assert_eq!(ok_notes[0]["status"], "Practiced live");
+    assert_eq!(ok_notes[1]["status"], "Minor slip (post-session note)");
+
+    let err_report = report_value(
+        &boot_on,
+        &mut state,
+        "candidate_ended",
+        &GeminiKeys::single("test"),
+        Ok(Err(Box::new(std::io::Error::other("upstream 503")))),
+    );
+    assert_eq!(err_report["incomplete"], true);
+    let err_notes = err_report["englishCoachingNotes"].as_array().unwrap();
+    assert_eq!(err_notes.len(), 1);
+    assert_eq!(err_notes[0]["status"], "Practiced live");
+
+    let boot_off = bootstrap(&config, "interview-coach-off", Some("two-sum"), 45);
+    state.english_coach_enabled = false;
+    let off_report = report_value(
+        &boot_off,
+        &mut state,
+        "candidate_ended",
+        &GeminiKeys::single("test"),
+        Ok(Ok(crate::gemini::tests::valid_report())),
+    );
+    assert!(off_report.get("englishCoachingNotes").is_none());
+}

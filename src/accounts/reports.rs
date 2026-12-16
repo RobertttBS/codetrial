@@ -14,21 +14,22 @@ use super::{Accounts, Value};
 pub const MAX_REPORTS_PER_USER: i64 = 200;
 
 /// A report entry is the graded report, whose every field `sanitizeReport` in
-/// `web/lib.js` bounds, with the attempt's details and up to ten unclear-line
-/// marks. Like the other body ceilings, this sits above the largest entry that
-/// validation accepts. Every field at its bound in the dearest characters that
-/// survive comes to about 300 KiB (306,592 bytes when this was set): astral
-/// text at four bytes a code point, since control characters become spaces and
-/// a lone surrogate's six-byte escape fails the parse here; quotes at two bytes
-/// in the marks, which are bounded in bytes. The browser test "the largest
-/// report entry the page can save fits the server's ceiling" builds that entry
-/// and reads this constant.
+/// `web/lib.js` bounds, with the attempt's details, up to ten unclear-line
+/// marks, and up to 72 English Coach notes when English Coach is enabled. Like
+/// the other body ceilings, this sits above the largest entry that validation
+/// accepts (about 567 KiB in the dearest characters that survive: astral text
+/// at
+/// four bytes a code point, since control characters become spaces and a lone
+/// surrogate's six-byte escape fails the parse here; quotes at two bytes in the
+/// marks, which are bounded in bytes). The browser test "the largest report
+/// entry the page can save fits the server's ceiling" builds that entry and
+/// reads this constant.
 ///
 /// It bounds both the body read and the copy stored. What is stored is the
 /// server's own serialization of the parsed body, which can be several times
 /// longer than what was sent (`1e15` is written back as `1000000000000000.0`),
 /// so the stored form is measured again. With `MAX_REPORTS_PER_USER` (200) per
-/// user, an account holds at most 75 MiB of reports.
+/// user, an account holds at most 125 MiB of reports.
 ///
 /// The parsed body is larger again, up to tens of MiB for a body of this size
 /// made of small numbers, so the route bounds that too: one account may save
@@ -37,9 +38,9 @@ pub const MAX_REPORTS_PER_USER: i64 = 200;
 /// `src/web/interviews.rs`).
 ///
 /// The list reads every report an account holds, so it is bounded by the same
-/// 200 x 384 KiB of stored text, and it never parses a payload
+/// 200 x 640 KiB of stored text, and it never parses a payload
 /// (`list_reports`): parsed, 200 such reports would come to gigabytes.
-pub const MAX_REPORT_BYTES: usize = 384 * 1024;
+pub const MAX_REPORT_BYTES: usize = 640 * 1024;
 
 /// Four outcomes the caller has to tell apart: a bool could not distinguish
 /// "that id is someone else's" from "you are out of room", and they need

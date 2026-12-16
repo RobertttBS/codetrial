@@ -42,6 +42,7 @@ import {
   formatTime,
   IMPROVEMENT_PLAN_TEXT_MAX,
   INTEGRITY_DETAIL_MAX,
+  MAX_COACHING_NOTES,
   MAX_INTEGRITY_ROWS,
   integrityEventPayload,
   interviewerReconnectMessage,
@@ -1465,6 +1466,12 @@ function largestEntry() {
     practiceLevel: "manager",
     interviewerVoice: long,
     interviewerAccent: long,
+    englishCoachingNotes: list(MAX_COACHING_NOTES + 8, () => ({
+      said: long,
+      phrasing: long,
+      note: long,
+      status: long,
+    })),
   });
   // What `saveHistory` in web/interview.js posts, without the code the
   // account copy never carries. The problem fields come from the bank, whose
@@ -1512,6 +1519,7 @@ test("the largest report entry the page can save fits the server's ceiling", () 
   );
   assert.equal(report.debrief.followUps.length, 3);
   assert.equal(report.topics.length, 8);
+  assert.equal(report.englishCoachingNotes.length, MAX_COACHING_NOTES);
   assert.equal(entry.unclearLines.join("").length, 6000);
   const size = new TextEncoder().encode(JSON.stringify(entry)).length;
   assert.ok(
