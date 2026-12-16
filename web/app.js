@@ -46,6 +46,7 @@ import {
   categoryComparisonMarkup,
   FINAL_CODE_NOT_SAVED,
   mountFinalCodeCopy,
+  mountMarkdownCopy,
   phaseName,
   reportMarkdown,
   reportMarkup,
@@ -2915,6 +2916,19 @@ function renderAttemptHistory(attempts, preserveDownloadNote = false) {
     });
     mountFinalCodeCopy(report, attempt.code);
     report.querySelector(".report-actions")?.remove();
+    let markdownPages = null;
+    let markdownComparison = null;
+    let markdownMetadataLoaded = false;
+    const syncMarkdownPreview = Array.isArray(saved.englishCoachingNotes)
+      ? mountMarkdownCopy(report, () =>
+          reportMarkdown(
+            savedAttemptMarkdownInput(attempt, {
+              problemPages: markdownPages,
+              categoryComparison: markdownComparison,
+            }),
+          ),
+        )
+      : null;
     for (const button of report.querySelectorAll("[data-practice-focus]")) {
       button.addEventListener("click", () => {
         if (starting) return;
@@ -2950,6 +2964,17 @@ function renderAttemptHistory(attempts, preserveDownloadNote = false) {
       open.textContent = "Collapse report";
       void openAttemptCategoryComparison(report, attempt);
       void loadOriginalProblem(report, attempt.problemId);
+      if (syncMarkdownPreview && !markdownMetadataLoaded) {
+        markdownMetadataLoaded = true;
+        void Promise.all([
+          loadPageMapWithin(requestTimeoutMs),
+          attemptCategoryComparison(attempt),
+        ]).then(([pages, comparison]) => {
+          markdownPages = pages;
+          markdownComparison = comparison;
+          syncMarkdownPreview();
+        });
+      }
     });
     retry?.addEventListener("click", () => {
       if (starting || logoutPending || logoutUnconfirmed) return;
@@ -3081,12 +3106,11 @@ async function exportSavedReport(attempt, button, categories) {
   }
 }
 
-async function downloadSavedReport(attempt, comparison) {
-  const [problemPages, categoryComparison] = await Promise.all([
-    loadPageMapWithin(requestTimeoutMs),
-    comparison,
-  ]);
-  const markdown = reportMarkdown({
+function savedAttemptMarkdownInput(
+  attempt,
+  { problemPages = null, categoryComparison = null } = {},
+) {
+  return {
     report: savedAttemptReport(attempt),
     problemTitle: attempt.problemTitle,
     problemPage: attempt.problemId,
@@ -3097,7 +3121,20 @@ async function downloadSavedReport(attempt, comparison) {
     at: new Date(attempt.at).toLocaleString(),
     unclearLines: attempt.unclearLines,
     categoryComparison,
-  });
+  };
+}
+
+async function downloadSavedReport(attempt, comparison) {
+  const [problemPages, categoryComparison] = await Promise.all([
+    loadPageMapWithin(requestTimeoutMs),
+    comparison,
+  ]);
+  const markdown = reportMarkdown(
+    savedAttemptMarkdownInput(attempt, {
+      problemPages,
+      categoryComparison,
+    }),
+  );
   downloadMarkdown(
     markdown,
     reportFilename(attempt.problemId, new Date(attempt.at)),

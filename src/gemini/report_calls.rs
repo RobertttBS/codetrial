@@ -60,6 +60,7 @@ pub(super) async fn generate_report_with_keys_at(
 ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
     let drawing_received =
         calls.material.drawing_received && calls.material.example_drawing_enabled;
+    let english_coach_enabled = calls.material.english_coach_enabled;
     let (report, salvaged) = report_attempts(
         prompt,
         problem,
@@ -67,6 +68,7 @@ pub(super) async fn generate_report_with_keys_at(
         calls.material.mode,
         &mut calls,
         drawing_received,
+        english_coach_enabled,
     )
     .await?;
     if let Some(line) = salvaged {
@@ -116,6 +118,7 @@ pub(crate) struct ReportMaterial<'a> {
     pub mode: InterviewMode,
     pub drawing_received: bool,
     pub example_drawing_enabled: bool,
+    pub english_coach_enabled: bool,
     pub boards: &'a [(&'a str, &'a [u8])],
 }
 
@@ -208,6 +211,7 @@ pub(super) async fn report_attempts(
     mode: InterviewMode,
     transport: &mut impl ReportTransport,
     drawing_received: bool,
+    english_coach_enabled: bool,
 ) -> ReportOutcome {
     let mut request_prompt = prompt.to_string();
     let mut attempts = ReportAttempts {
@@ -215,6 +219,7 @@ pub(super) async fn report_attempts(
         rounds,
         mode,
         drawing_received,
+        english_coach_enabled,
     };
     for semantic_attempt in 0..=MAX_REPORT_REPAIRS {
         let output = match transport.call(&request_prompt).await {
@@ -279,6 +284,7 @@ pub(super) struct ReportAttempts {
     pub(super) rounds: crate::agent::ReportRounds,
     pub(super) mode: InterviewMode,
     pub(super) drawing_received: bool,
+    pub(super) english_coach_enabled: bool,
 }
 
 pub(super) enum ReportStep {
@@ -299,12 +305,13 @@ impl ReportAttempts {
     ) -> ReportStep {
         let errors = match parse_report_text(output) {
             Err(errors) => errors,
-            Ok(raw) => match crate::agent::validate_report_for_round(
+            Ok(raw) => match crate::agent::validate_report_for_round_with_coach(
                 &raw,
                 problem,
                 self.rounds,
                 self.mode,
                 self.drawing_received,
+                self.english_coach_enabled,
             ) {
                 Ok(report) => return ReportStep::Complete(report),
                 Err(errors) => {
@@ -315,6 +322,7 @@ impl ReportAttempts {
                         self.rounds,
                         self.mode,
                         self.drawing_received,
+                        self.english_coach_enabled,
                     ) {
                         self.held = Some(salvage);
                     }
@@ -408,6 +416,7 @@ pub(super) fn salvage_report(
     rounds: crate::agent::ReportRounds,
     mode: InterviewMode,
     drawing_received: bool,
+    english_coach_enabled: bool,
 ) -> Option<Salvage> {
     let (raw, drawings) =
         crate::agent::sanitize_example_drawing_candidate(raw, problem, mode, drawing_received);
@@ -416,12 +425,13 @@ pub(super) fn salvage_report(
     if removed.is_empty() {
         return None;
     }
-    let report = crate::agent::validate_report_for_round(
+    let report = crate::agent::validate_report_for_round_with_coach(
         &sanitized,
         problem,
         rounds,
         mode,
         drawing_received,
+        english_coach_enabled,
     )
     .ok()?;
     Some(Salvage {
@@ -725,14 +735,18 @@ pub(super) fn generate_report_request(
     seed: i64,
 ) -> Value {
     let mut request = content_request(
-        &crate::agent::report_system_instruction_for_examples(
+        &crate::agent::report_system_instruction_for_coach(
             material.mode,
             material.example_drawing_enabled,
+            material.english_coach_enabled,
         ),
         prompt,
         json!({
             "responseMimeType": "application/json",
-            "responseSchema": crate::agent::report_response_schema(communication_assessed),
+            "responseSchema": crate::agent::report_response_schema_for_coach(
+                communication_assessed,
+                material.english_coach_enabled,
+            ),
             "maxOutputTokens": 16384,
 
             // Thinking tokens come out of `maxOutputTokens`, and raising the

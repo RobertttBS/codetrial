@@ -674,6 +674,16 @@ export function reportMarkup({
       </li>`,
           )
           .join("")}</ol></section>`;
+  const englishCoachingNotes =
+    Array.isArray(report.englishCoachingNotes) &&
+    report.englishCoachingNotes.length > 0
+      ? `<section class="coaching-notes"><h3>English Coaching Notes</h3><div class="coaching-notes-scroll"><table><thead><tr><th scope="col">What you said / asked</th><th scope="col">Natural interview phrasing</th><th scope="col">Coaching note</th><th scope="col">Status</th></tr></thead><tbody>${report.englishCoachingNotes
+          .map(
+            (item) =>
+              `<tr><td>${escapeHtml(item.said)}</td><td>${escapeHtml(item.phrasing)}</td><td>${escapeHtml(item.note)}</td><td>${escapeHtml(item.status)}</td></tr>`,
+          )
+          .join("")}</tbody></table></div></section>`
+      : "";
   const unclear = unclearLines.length
     ? `<section><h3>Lines you marked as unclear</h3><ol>${unclearLines
         .map((line) => `<li>${escapeHtml(line)}</li>`)
@@ -745,6 +755,7 @@ export function reportMarkup({
       ${atBoard ? boardTimelineMarkup(report, board, boardPhases) : ""}
       ${feedback}
       ${practiceNext}
+      ${englishCoachingNotes}
       ${unclear}
       ${categoryProgress}
       ${debrief}
@@ -754,10 +765,16 @@ export function reportMarkup({
       ${integrityEvidenceMarkup(report)}
       ${atBoard ? "" : finalCodeMarkup(language, code)}
       ${!atBoard && boardImage(exampleDrawing) ? `<figure class="board-final"><figcaption>Example drawing</figcaption><p class="muted small">Saved from your interview. Example drawings do not affect coding or communication scores.</p><img class="report-board" src="${exampleDrawing}" alt="Your final example drawing"></figure>` : ""}
+      ${markdownCopyMarkup(report)}
       ${saveStatus ? `<p id="report-save-status" class="${saveStatus.className}" role="status">${saveStatus.message}</p>` : ""}
       <div class="report-actions"><button id="download-report" class="secondary" type="button">Download report (.md)</button><button id="done" type="button"${saveResult === null ? " disabled" : ""}>Done - back to lobby</button></div>
     </div>
   `;
+}
+
+function markdownCopyMarkup(report) {
+  if (!Array.isArray(report.englishCoachingNotes)) return "";
+  return '<section class="report-markdown-copy"><button type="button" class="secondary" data-copy-markdown>Copy Markdown</button><span class="muted small" role="status" data-copy-markdown-status></span><details><summary>Show Markdown</summary><textarea readonly aria-label="Report Markdown" data-markdown-preview></textarea></details></section>';
 }
 
 /// The candidate's code, at the foot of an editor interview's card.
@@ -769,16 +786,13 @@ function finalCodeMarkup(language, code) {
   return `<section class="final-code"><details><summary>Your final code (${escapeHtml(languageLabel(language) || "not recorded")})</summary><pre>${escapeHtml(code?.trimEnd() || "(editor was empty)")}</pre></details>${available ? '<button type="button" class="secondary" data-copy-code>Copy code</button><span class="muted small" role="status" data-copy-code-status></span>' : ""}</section>`;
 }
 
-/// Keep the original submission in the handler: the rendered preview trims
-/// trailing whitespace and HTML parsing normalizes line endings.
-export function mountFinalCodeCopy(
+function mountClipboardCopy(
   root,
-  code,
-  clipboard = globalThis.navigator?.clipboard,
+  { buttonSelector, statusSelector, getText, errorMessage, clipboard },
 ) {
-  const button = root.querySelector("[data-copy-code]");
+  const button = root.querySelector(buttonSelector);
   if (!button) return;
-  const status = root.querySelector("[data-copy-code-status]");
+  const status = root.querySelector(statusSelector);
   let pending = false;
   let reset;
   button.addEventListener("click", async () => {
@@ -788,19 +802,59 @@ export function mountFinalCodeCopy(
     button.setAttribute("aria-disabled", "true");
     status.textContent = "Copying...";
     try {
-      await clipboard.writeText(code);
+      await clipboard.writeText(getText());
       status.textContent = "Copied!";
       reset = setTimeout(() => {
         status.textContent = "";
       }, 2000);
     } catch {
-      status.textContent =
-        "Could not copy code. Select the code and copy it manually.";
+      status.textContent = errorMessage;
     } finally {
       pending = false;
       button.removeAttribute("aria-disabled");
     }
   });
+}
+
+/// Keep the original submission in the handler: the rendered preview trims
+/// trailing whitespace and HTML parsing normalizes line endings.
+export function mountFinalCodeCopy(
+  root,
+  code,
+  clipboard = globalThis.navigator?.clipboard,
+) {
+  mountClipboardCopy(root, {
+    buttonSelector: "[data-copy-code]",
+    statusSelector: "[data-copy-code-status]",
+    getText: () => code,
+    errorMessage: "Could not copy code. Select the code and copy it manually.",
+    clipboard,
+  });
+}
+
+export function mountMarkdownCopy(
+  root,
+  markdownSource,
+  clipboard = globalThis.navigator?.clipboard,
+) {
+  const getText =
+    typeof markdownSource === "function"
+      ? markdownSource
+      : () => String(markdownSource ?? "");
+  const syncPreview = () => {
+    const preview = root.querySelector("[data-markdown-preview]");
+    if (preview) preview.value = getText();
+  };
+  syncPreview();
+  mountClipboardCopy(root, {
+    buttonSelector: "[data-copy-markdown]",
+    statusSelector: "[data-copy-markdown-status]",
+    getText,
+    errorMessage:
+      "Could not copy Markdown. Open Show Markdown and copy it manually.",
+    clipboard,
+  });
+  return syncPreview;
 }
 
 /// A whiteboard interview's work, step by step: the board when each step was
@@ -973,6 +1027,21 @@ export function reportMarkdown({
           ]),
           "",
         ];
+  const englishCoachingNotes =
+    Array.isArray(report.englishCoachingNotes) &&
+    report.englishCoachingNotes.length > 0
+      ? [
+          "## English Coaching Notes",
+          "",
+          "| What you said / asked | Natural interview phrasing | Coaching note | Status |",
+          "| --- | --- | --- | --- |",
+          ...report.englishCoachingNotes.map(
+            (item) =>
+              `| ${mdText(item.said)} | ${mdText(item.phrasing)} | ${mdText(item.note)} | ${mdText(item.status)} |`,
+          ),
+          "",
+        ]
+      : [];
   const unclear = unclearLines.length
     ? [
         "## Lines you marked as unclear",
@@ -1222,6 +1291,7 @@ export function reportMarkdown({
     "",
     ...phaseScores,
     ...practiceNext,
+    ...englishCoachingNotes,
     ...unclear,
     ...categoryProgress,
     ...debrief,

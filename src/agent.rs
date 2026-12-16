@@ -50,10 +50,8 @@ mod value;
 #[path = "../tests/unit/agent/evidence.rs"]
 mod evidence_tests;
 
-pub use events::ParseBudget;
-pub use events::apply_data_event;
-pub(crate) use events::apply_data_event_at;
-pub(crate) use events::apply_server_event_at;
+pub use events::{ParseBudget, apply_data_event};
+pub(crate) use events::{apply_data_event_at, apply_server_event_at};
 pub use evidence::ParseCache;
 pub use evidence::{
     CodeAnalysis, CodeChangeClass, CodeObservation, EvidenceLedger, LifecycleTransition,
@@ -63,8 +61,9 @@ pub use evidence::{
 pub(crate) use events::round_transition_due;
 #[cfg(test)]
 pub(crate) use evidence::MAX_PARSED_BYTES;
-pub(crate) use evidence::{ModelInputKind, ViewFor};
-pub(crate) use evidence::{analyze_code, analyze_code_cached, observe_code, observe_code_cached};
+pub(crate) use evidence::{
+    ModelInputKind, ViewFor, analyze_code, analyze_code_cached, observe_code, observe_code_cached,
+};
 use integrity::integrity_hash;
 pub use integrity::{sanitize_integrity_event, sanitize_test_run};
 pub(crate) use problems::variant_for;
@@ -82,11 +81,12 @@ pub use prompts::{
     log_hint_text, numbered, numbered_from, open_question_note, owed_reply, phase_judge_prompt,
     phase_judge_system_instruction, phase_judgment_note, proactive_review, read_board_text,
     read_editor_text, received_test_note, released_follow_ups, report_prompt,
-    report_system_instruction, report_system_instruction_for_examples, resumed_context,
-    rolling_assessment, round_skipped, round_started, silence_nudge, spoken_language,
-    test_results_reaction, test_runner_outage_reaction, test_runner_unavailable_reaction,
-    test_setup_error_reaction, time_warning, uncredited_test_results_reaction, unlogged_help_note,
-    unrecorded_earlier_phases, unvoiced_record_note, with_owed_reply, wrap_up,
+    report_system_instruction, report_system_instruction_for_coach,
+    report_system_instruction_for_examples, resumed_context, rolling_assessment, round_skipped,
+    round_started, silence_nudge, spoken_language, test_results_reaction,
+    test_runner_outage_reaction, test_runner_unavailable_reaction, test_setup_error_reaction,
+    time_warning, uncredited_test_results_reaction, unlogged_help_note, unrecorded_earlier_phases,
+    unvoiced_record_note, with_owed_reply, wrap_up,
 };
 pub(crate) use prompts::{
     editor_tool_continuity, editor_update_body, end_interview_refusal, evidenced_among,
@@ -98,8 +98,10 @@ pub(crate) use report::{
     MAX_ERROR_CHARS, Sanitized, sanitize_example_drawing_candidate, sanitize_report_candidate,
 };
 pub use report::{
-    MAX_SUMMARY_TEXT, ReportRounds, fallback_report, final_report, names_published_problem,
-    report_response_schema, spelled_words, validate_report_candidate, validate_report_for_round,
+    MAX_SUMMARY_TEXT, ReportRounds, fallback_report, final_report, final_report_with_coach,
+    names_published_problem, report_response_schema, report_response_schema_for_coach,
+    spelled_words, validate_report_candidate, validate_report_for_round,
+    validate_report_for_round_with_coach,
 };
 
 // Only the tests read these, and a report the filter changed is the one place
@@ -108,7 +110,10 @@ pub use report::{
 #[cfg(test)]
 pub(crate) use report::{SELF_REVIEW_REPLACEMENT, SUCCESS_CRITERION_REPLACEMENT};
 pub use value::json_number;
-pub(crate) use value::{bounded_model_text, json_int, python_truthy, truthy_string, value_string};
+pub(crate) use value::{
+    bounded_model_text, duration_from_metadata, json_int, python_truthy, truthy_string,
+    value_string,
+};
 use value::{bounded_profile_text, profile_text};
 
 pub use coaching::{CoachingItem, CoachingStatus, active_coaching_target, apply_coaching_tool};
@@ -151,13 +156,10 @@ pub use transcript::{
 use transcript::{is_unrecognized_turn, tail_start, tail_within};
 // Read by the test modules; nothing else needs them here.
 #[cfg(test)]
-#[cfg(test)]
 use {
     code_work::{MIN_WRITTEN_CHARS, edited_within, uncommented_chars},
     phase_judge::{speaker_turns, typed_comments},
 };
-
-use crate::config::{DEFAULT_DURATION_MIN, MAX_DURATION_MIN, MIN_DURATION_MIN};
 
 pub const MAX_INTEGRITY_EVENTS: usize = 25;
 /// The `detail` bound, and half of a wire contract: `INTEGRITY_DETAIL_MAX` in
@@ -1558,16 +1560,6 @@ pub fn test_reaction_decision(
         update_last_test_reaction: true,
         update_last_interjection: true,
     }
-}
-
-pub(crate) fn duration_from_metadata(value: Option<&serde_json::Value>) -> u32 {
-    value
-        .filter(|value| python_truthy(value))
-        .and_then(json_int)
-        .map_or(DEFAULT_DURATION_MIN, |duration| {
-            u32::try_from(duration.clamp(MIN_DURATION_MIN.into(), MAX_DURATION_MIN.into()))
-                .expect("a duration clamped to u32 bounds fits in u32")
-        })
 }
 
 #[cfg(test)]

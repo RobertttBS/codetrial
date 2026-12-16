@@ -129,6 +129,16 @@ refusing it through every repair would leave the report incomplete.
 Technical uses such as a confidence interval, or an evidence record's explicit
 confidence value, are not presentation judgments and remain allowed.
 
+When a candidate opts into English Coach mode, the model may return `minorSlips`
+solely for post-session phrasing notes. The server strips `minorSlips` before
+running `validate_observable_judgments`, `sanitize_report_candidate`, and
+published-problem checks on the assessed report fields (`summary`,
+`codingFeedback`, `communicationFeedback`, `improvementPlan`, and `followUps`),
+so every scored and narrative field remains under the exact same policy
+enforcement whether English Coach is enabled or disabled. Phrasing notes are
+emitted only in the server-owned `englishCoachingNotes` array and never alter
+scores, phase ratings, or the hiring verdict.
+
 ## Peer feedback
 
 Peer feedback is human-authored and unscanned, visible only to the two session

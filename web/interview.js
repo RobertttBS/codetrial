@@ -93,6 +93,7 @@ import {
   reportMarkdown,
   reportMarkup,
   mountFinalCodeCopy,
+  mountMarkdownCopy,
   reportSaveStatus,
 } from "./render.js";
 import { loadOriginalProblem } from "./report-original-problem.js";
@@ -5457,6 +5458,24 @@ function renderReport() {
   localRecording.finish(nodes.report);
   mountBehavioralReview(nodes.report, state.transcript.values());
   state.categoryComparisonReady = updateCategoryComparison(state.report);
+  if (Array.isArray(state.report?.englishCoachingNotes)) {
+    const renderedReport = state.report;
+    const markdownAt = new Date();
+    let markdownPages = null;
+    const syncMarkdownPreview = mountMarkdownCopy(nodes.report, () =>
+      buildMarkdown(markdownAt, markdownPages),
+    );
+    void Promise.all([
+      loadPageMapWithin(requestTimeoutMs).then((pages) => {
+        markdownPages = pages;
+      }),
+      state.categoryComparisonReady?.catch(() => {}),
+    ]).then(() => {
+      if (state.phase === "report" && state.report === renderedReport) {
+        syncMarkdownPreview?.();
+      }
+    });
+  }
 }
 
 const requestTimeoutMs = 10_000;

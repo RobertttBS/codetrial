@@ -1533,6 +1533,9 @@ export function sanitizeReport(raw) {
   const practiceLevel = reportPracticeLevel(raw);
   const interviewerVoice = reportInterviewerStyle(raw?.interviewerVoice);
   const interviewerAccent = reportInterviewerStyle(raw?.interviewerAccent);
+  const coachingNotes = englishCoachingNotes(raw?.englishCoachingNotes);
+  const coachingNotesField =
+    coachingNotes === undefined ? {} : { englishCoachingNotes: coachingNotes };
 
   // A report with nothing in it must survive normalization as a report with
   // nothing in it. Falling through to the fields below would score the missing
@@ -1542,6 +1545,7 @@ export function sanitizeReport(raw) {
   if (raw?.incomplete || unsupportedContract) {
     return {
       ...contractField,
+      ...coachingNotesField,
       mode,
       interviewLoop: recordedLoop,
       interviewMode: recordedMode,
@@ -1569,6 +1573,7 @@ export function sanitizeReport(raw) {
   }
   return {
     ...contractField,
+    ...coachingNotesField,
     mode,
     interviewLoop: recordedLoop,
     interviewMode: recordedMode,
@@ -1610,6 +1615,35 @@ export function sanitizeReport(raw) {
 /// way `INTEGRITY_DETAIL_MAX` is already held against `MAX_INTEGRITY_TEXT`. A
 /// cap raised on one side and not the other truncates the report in silence.
 export const MAX_INTEGRITY_ROWS = 27;
+export const MAX_COACHING_NOTES = 72;
+
+function englishCoachingNotes(notes) {
+  if (!Array.isArray(notes)) return undefined;
+  const kept = [];
+  for (const item of notes.slice(0, MAX_COACHING_NOTES * 4)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const said =
+      typeof item.said === "string"
+        ? boundedText(item.said, MAX_REPORT_TEXT).trim()
+        : "";
+    const phrasing =
+      typeof item.phrasing === "string"
+        ? boundedText(item.phrasing, MAX_REPORT_TEXT).trim()
+        : "";
+    const note =
+      typeof item.note === "string"
+        ? boundedText(item.note, MAX_REPORT_TEXT).trim()
+        : null;
+    const status =
+      typeof item.status === "string"
+        ? boundedText(item.status, 40).trim()
+        : "";
+    if (!said || !phrasing || note === null || !status) continue;
+    kept.push({ said, phrasing, note, status });
+    if (kept.length >= MAX_COACHING_NOTES) break;
+  }
+  return kept;
+}
 
 function integrityEvents(events) {
   if (!Array.isArray(events)) return [];

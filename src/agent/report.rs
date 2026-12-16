@@ -9,14 +9,18 @@
 //! The strictness is deliberate. A report reaches a candidate, so a field that
 //! quietly defaults is a verdict nobody wrote.
 
-use super::{InterviewMode, Problem, RUBRIC_VERSION};
+use super::{CoachingItem, InterviewMode, Problem, RUBRIC_VERSION};
 
+mod english_coach;
 mod example_drawings;
 mod judgment_rules;
 mod plan_key;
+mod schema;
 use example_drawings::example_drawing_judgments;
 use judgment_rules::{JUDGMENT_RULES, SPEECH_WORDS};
 use plan_key::{note_replacement, plan_key};
+use schema::IMPROVEMENT_PHASES;
+pub use schema::{report_response_schema, report_response_schema_for_coach};
 
 /// Lowercase ASCII words, split on anything that is not a letter or a digit
 /// and inside identifiers where their case changes, the way `spelled_words` in
@@ -131,107 +135,6 @@ pub fn fallback_report(hints_used: u32, note: &str) -> serde_json::Value {
     })
 }
 
-pub fn report_response_schema(communication_assessed: bool) -> serde_json::Value {
-    // `responseSchema` accepts only Gemini's OpenAPI subset, which has no
-    // `additionalProperties`: sending it fails the whole call with a 400 naming
-    // an unknown field, so every report came back as the incomplete fallback.
-    // Object closure is enforced on the response instead, by the `unknown
-    // field` arm of `validate_report_candidate`. Array and numeric bounds are
-    // in the subset and are still sent.
-    let text = || serde_json::json!({ "type": "STRING" });
-    let strings = |min: u32, max: u32| {
-        serde_json::json!({
-            "type": "ARRAY", "minItems": min, "maxItems": max,
-            "items": { "type": "STRING" }
-        })
-    };
-    let coding_feedback = serde_json::json!({
-        "type": "OBJECT",
-        "propertyOrdering": ["strengths", "improvements"],
-        "properties": { "strengths": strings(2, 4), "improvements": strings(2, 4) },
-        "required": ["strengths", "improvements"]
-    });
-    let communication_max = if communication_assessed { 4 } else { 0 };
-    let communication_feedback = serde_json::json!({
-        "type": "OBJECT",
-        "propertyOrdering": ["strengths", "improvements"],
-        "properties": {
-            "strengths": strings(0, communication_max),
-            "improvements": strings(0, communication_max)
-        },
-        "required": ["strengths", "improvements"]
-    });
-    let plan = serde_json::json!({
-        "type": "OBJECT",
-        "propertyOrdering": ["phase", "weakness", "impact", "frequency", "drill", "durationMin", "successCriterion", "selfReview"],
-        "properties": {
-            "phase": { "type": "STRING", "enum": IMPROVEMENT_PHASES },
-            "weakness": text(), "impact": { "type": "STRING", "enum": ["high", "medium", "low"] },
-            "frequency": { "type": "INTEGER", "minimum": 1, "maximum": 99 },
-            "drill": text(), "durationMin": { "type": "INTEGER", "minimum": 1, "maximum": 30 },
-            "successCriterion": text(), "selfReview": strings(1, 4)
-        },
-        "required": ["phase", "weakness", "impact", "frequency", "drill", "durationMin", "successCriterion", "selfReview"]
-    });
-
-    // No `weaknessTags`: `apply_weakness_tags` derives the row from the plan
-    // and overwrote whatever the model wrote, so asking for it bought output
-    // tokens, each a repeated improvement, that nothing ever read. `evidence`
-    // comes before the score, so the grader names what it saw before it scores,
-    // as a human grader would; `final_report` drops it, so the stored row is
-    // phase and score as before.
-    let assessment_row = serde_json::json!({
-        "type": "OBJECT", "propertyOrdering": ["phase", "evidence", "score"],
-        "properties": {
-            "phase": { "type": "STRING", "enum": IMPROVEMENT_PHASES },
-            "evidence": {
-                "type": "STRING", "nullable": true,
-                "description": "The candidate's own words, code or test run that show this phase, quoted or pointed to; null when nothing shows it."
-            },
-            "score": { "type": "INTEGER", "minimum": 0, "maximum": 100, "nullable": true }
-        },
-        "required": ["phase", "evidence", "score"]
-    });
-    let follow_up = serde_json::json!({
-        "type": "OBJECT", "propertyOrdering": ["index", "raised", "assessment"],
-        "properties": {
-            "index": { "type": "INTEGER", "minimum": 1, "maximum": MAX_FOLLOW_UPS },
-            "raised": { "type": "BOOLEAN" },
-            "assessment": { "type": "STRING", "nullable": true }
-        },
-        "required": ["index", "raised", "assessment"]
-    });
-    serde_json::json!({
-        "type": "OBJECT",
-        "propertyOrdering": ["codingScore", "communicationScore", "decision", "summary", "codingFeedback", "communicationFeedback", "improvementPlan", "frameworkAssessment", "followUps"],
-        "properties": {
-            "codingScore": { "type": "INTEGER", "minimum": 0, "maximum": 100 },
-            "communicationScore": { "type": "INTEGER", "minimum": 0, "maximum": 100, "nullable": true },
-            "decision": { "type": "STRING", "enum": ["HIRE", "NO_HIRE"] },
-            "summary": text(), "codingFeedback": coding_feedback, "communicationFeedback": communication_feedback,
-            "improvementPlan": { "type": "ARRAY", "minItems": 0, "maxItems": 8, "items": plan },
-            "frameworkAssessment": {
-                "type": "OBJECT", "propertyOrdering": ["rubricVersion", "phases"],
-                "properties": {
-                    // No `enum` here. Gemini's subset types `Schema.enum` as
-                    // repeated string, so an integer entry fails the whole
-                    // request with "Invalid value ... (TYPE_STRING)". The exact
-                    // value is pinned on the response by `strict_integer`.
-                    "rubricVersion": {
-                        "type": "INTEGER",
-                        "minimum": RUBRIC_VERSION,
-                        "maximum": RUBRIC_VERSION
-                    },
-                    "phases": { "type": "ARRAY", "minItems": 10, "maxItems": 10, "items": assessment_row }
-                },
-                "required": ["rubricVersion", "phases"]
-            },
-            "followUps": { "type": "ARRAY", "minItems": 0, "maxItems": MAX_FOLLOW_UPS, "items": follow_up }
-        },
-        "required": ["codingScore", "communicationScore", "decision", "summary", "codingFeedback", "communicationFeedback", "improvementPlan", "frameworkAssessment", "followUps"]
-    })
-}
-
 /// Whether a model response is a report, and the report if it is.
 ///
 /// What comes back is not `raw`: the fields the server owns are applied to the
@@ -244,19 +147,28 @@ pub fn validate_report_candidate(
     raw: &serde_json::Value,
     problem: &Problem,
 ) -> Result<serde_json::Value, Vec<String>> {
-    validate_report_judging(raw, problem, problem.variant().follow_ups.len(), true)
+    validate_report_judging(
+        raw,
+        problem,
+        problem.variant().follow_ups.len(),
+        true,
+        false,
+    )
 }
 
-/// `validate_report_candidate`, judging only the first `judged` follow-ups:
-/// none when the interviewer was never handed them, so an entry the debrief
-/// will discard is never scanned and cannot cost a repair.
 fn validate_report_judging(
     raw: &serde_json::Value,
     problem: &Problem,
     judged: usize,
     communication_assessed: bool,
+    english_coach_enabled: bool,
 ) -> Result<serde_json::Value, Vec<String>> {
-    let snapped = snap_plan_weaknesses(raw);
+    let (stripped, minor_slips) = if english_coach_enabled {
+        english_coach::strip_minor_slips(raw)
+    } else {
+        (raw.clone(), Vec::new())
+    };
+    let snapped = snap_plan_weaknesses(&stripped);
     let raw = &snapped;
     let mut errors = Vec::new();
     let Some(object) = raw.as_object() else {
@@ -410,12 +322,12 @@ fn validate_report_judging(
         report["followUps"] =
             serde_json::Value::Array(follow_ups.into_iter().map(|(_, entry)| entry).collect());
     }
+    if english_coach_enabled {
+        report["minorSlips"] = serde_json::Value::Array(minor_slips);
+    }
     Ok(report)
 }
 
-/// The follow-ups the brief numbered, judged at most once each, and never
-/// more of them than the problem has.
-pub(crate) const MAX_FOLLOW_UPS: usize = 3;
 /// What one follow-up's assessment may hold: a few sentences, as the brief
 /// asks for.
 const MAX_FOLLOW_UP_TEXT: usize = 600;
@@ -519,16 +431,33 @@ pub fn validate_report_for_round(
     mode: InterviewMode,
     drawing_received: bool,
 ) -> Result<serde_json::Value, Vec<String>> {
+    validate_report_for_round_with_coach(raw, problem, rounds, mode, drawing_received, false)
+}
+
+pub fn validate_report_for_round_with_coach(
+    raw: &serde_json::Value,
+    problem: &Problem,
+    rounds: ReportRounds,
+    mode: InterviewMode,
+    drawing_received: bool,
+    english_coach_enabled: bool,
+) -> Result<serde_json::Value, Vec<String>> {
     let judged = rounds.judged_follow_ups(problem);
-    let report = validate_report_judging(raw, problem, judged, rounds.communication_assessed())
-        .and_then(|report| {
-            let errors = example_drawing_judgments(&report, problem, mode, drawing_received);
-            if errors.is_empty() {
-                Ok(report)
-            } else {
-                Err(errors)
-            }
-        });
+    let report = validate_report_judging(
+        raw,
+        problem,
+        judged,
+        rounds.communication_assessed(),
+        english_coach_enabled,
+    )
+    .and_then(|report| {
+        let errors = example_drawing_judgments(&report, problem, mode, drawing_received);
+        if errors.is_empty() {
+            Ok(report)
+        } else {
+            Err(errors)
+        }
+    });
     if rounds.behavioral_opened {
         return report;
     }
@@ -1405,19 +1334,6 @@ fn is_star(phase: &str) -> bool {
     matches!(phase, "Situation" | "Task" | "Action" | "Result")
 }
 
-const IMPROVEMENT_PHASES: [&str; 10] = [
-    "Repeat",
-    "Example",
-    "Algorithm",
-    "Coding",
-    "Test",
-    "Optimizations",
-    "Situation",
-    "Task",
-    "Action",
-    "Result",
-];
-
 fn communication_left_unassessed(rounds: ReportRounds, report: &serde_json::Value) -> bool {
     rounds.communication_assessed() && report["communicationScore"].is_null()
 }
@@ -1441,12 +1357,50 @@ pub fn final_report(
     mode: InterviewMode,
     drawing_received: bool,
 ) -> serde_json::Value {
+    final_report_with_coach(
+        raw_report,
+        hints_used,
+        error_note,
+        problem,
+        rounds,
+        mode,
+        drawing_received,
+        false,
+        &[],
+    )
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "matches final_report with the session's English Coach state"
+)]
+pub fn final_report_with_coach(
+    raw_report: Option<&serde_json::Value>,
+    hints_used: u32,
+    error_note: Option<&str>,
+    problem: &Problem,
+    rounds: ReportRounds,
+    mode: InterviewMode,
+    drawing_received: bool,
+    english_coach_enabled: bool,
+    coaching_items: &[CoachingItem],
+) -> serde_json::Value {
     let (reason, errors) = match (raw_report, error_note) {
         (Some(raw_report), None) => {
-            match validate_report_for_round(raw_report, problem, rounds, mode, drawing_received) {
+            match validate_report_for_round_with_coach(
+                raw_report,
+                problem,
+                rounds,
+                mode,
+                drawing_received,
+                english_coach_enabled,
+            ) {
                 Ok(mut report) => {
                     if communication_left_unassessed(rounds, &report) {
                         eprintln!("codetrial report_communication_unassessed evidence=sufficient");
+                    }
+                    if english_coach_enabled {
+                        english_coach::attach_english_coaching_notes(&mut report, coaching_items);
                     }
                     report
                         .as_object_mut()
@@ -1468,7 +1422,11 @@ pub fn final_report(
         .map(|error| format!(" | {error}"))
         .collect::<String>();
     eprintln!("codetrial report_incomplete reason={reason}{detail}");
-    fallback_report(hints_used, reason)
+    let mut fallback = fallback_report(hints_used, reason);
+    if english_coach_enabled {
+        english_coach::attach_english_coaching_notes(&mut fallback, coaching_items);
+    }
+    fallback
 }
 
 #[cfg(test)]

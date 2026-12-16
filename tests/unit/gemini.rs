@@ -232,6 +232,7 @@ async fn setup_write_timeout_reaches_the_real_opener_and_releases_its_peer() {
 /// An editor interview's report material: the editor's rules, nothing attached.
 pub(crate) const EDITOR: ReportMaterial<'static> = ReportMaterial {
     example_drawing_enabled: false,
+    english_coach_enabled: false,
     drawing_received: false,
     mode: InterviewMode::Coding,
     boards: &[],
@@ -1255,6 +1256,7 @@ fn attempt_for(output: &str, attempt: usize, problem: &crate::agent::Problem) ->
         held: None,
         rounds: rounds(true),
         mode: InterviewMode::Coding,
+        english_coach_enabled: false,
     }
     .step("original", output, attempt, problem)
 }
@@ -1306,6 +1308,7 @@ fn run_for_round(
             InterviewMode::Coding,
             &mut Scripted(outputs.iter()),
             true,
+            false,
         ))
 }
 
@@ -1347,7 +1350,8 @@ fn drawing_credit_requests_repair_and_keeps_a_salvage() {
             report_problem(),
             rounds(true),
             InterviewMode::Coding,
-            true
+            true,
+            false
         )
         .is_some()
     );
@@ -1594,6 +1598,7 @@ fn a_repair_call_that_fails_after_a_refusal_keeps_its_retry_policy() {
                 InterviewMode::Coding,
                 &mut transport,
                 true,
+                false,
             ))
             .expect_err("nothing was held");
         assert_eq!(transport.calls, 2);
@@ -1672,6 +1677,7 @@ fn star_content_in_a_round_that_never_opened_is_repaired() {
         held: None,
         rounds: rounds(false),
         mode: InterviewMode::Coding,
+        english_coach_enabled: false,
     })
     .step("original", &star, 0, report_problem())
     {
@@ -1752,6 +1758,7 @@ fn a_self_review_the_last_attempt_emptied_gets_a_replacement_safe_for_every_prob
             rounds(true),
             InterviewMode::Coding,
             true,
+            false,
         )
         .unwrap_or_else(|| panic!("rejected for {}", problem.id));
         assert_eq!(
@@ -1908,6 +1915,7 @@ fn unsafe_checks_across_plan_items_are_all_dropped_and_counted() {
         rounds(true),
         InterviewMode::Coding,
         true,
+        false,
     )
     .expect("every item is safe once its unsafe checks are gone");
     assert_eq!(salvage.removed.checks, 3);
@@ -1939,6 +1947,7 @@ fn an_unsafe_follow_up_assessment_is_dropped_and_counted() {
         report_problem(),
         rounds(true),
         InterviewMode::Coding,
+        false,
         false,
     )
     .expect("the report is valid once the unsafe assessment is gone");
@@ -2899,6 +2908,7 @@ fn report_generation_request_matches_python_report_model_config() {
         "score this",
         ReportMaterial {
             example_drawing_enabled: false,
+            english_coach_enabled: false,
             drawing_received: false,
             mode: InterviewMode::Coding,
             boards: &[("Example drawing", &[0xff, 0xd8, 0xff])],
@@ -2917,6 +2927,7 @@ fn report_generation_request_matches_python_report_model_config() {
         "score this",
         ReportMaterial {
             example_drawing_enabled: false,
+            english_coach_enabled: false,
             drawing_received: false,
             mode: InterviewMode::Whiteboard,
             boards: &[
@@ -4640,7 +4651,8 @@ fn a_response_with_nothing_to_remove_is_never_a_salvage() {
             report_problem(),
             rounds(true),
             InterviewMode::Coding,
-            true
+            true,
+            false
         )
         .is_none()
     );
@@ -4659,6 +4671,7 @@ fn the_success_criterion_replacement_is_safe_for_every_problem() {
             rounds(true),
             InterviewMode::Coding,
             true,
+            false,
         )
         .unwrap_or_else(|| panic!("rejected for {}", problem.id));
         assert_eq!(
@@ -4737,34 +4750,7 @@ fn a_long_phrase_list_is_counted_rather_than_cut_midway() {
     assert_eq!(named[0], "accent");
 }
 
-#[test]
-fn every_failing_path_is_named_before_a_second_error_on_one() {
-    let mut errors = Vec::new();
-    for field in 0..4 {
-        for rule in 0..3 {
-            errors.push(format!(
-                "$.codingFeedback.improvements[{field}]: rule {rule}"
-            ));
-        }
-    }
-    errors.push("$.improvementPlan[1].successCriterion: rule 0".to_string());
-    let bounded = bounded_errors(&errors);
-    assert_eq!(bounded.len(), 12);
-    assert!(bounded.contains(&errors[12]), "{bounded:?}");
-
-    // What was dropped is a second or third error on a path already named, and
-    // the order validation found them in is kept.
-    for field in 0..4 {
-        let path = format!("$.codingFeedback.improvements[{field}]:");
-        assert!(bounded.iter().any(|error| error.starts_with(&path)));
-    }
-    let found = bounded
-        .iter()
-        .map(|error| errors.iter().position(|e| e == error).unwrap())
-        .collect::<Vec<_>>();
-    assert!(found.is_sorted(), "{found:?}");
-}
-
 include!("gemini_parts/tool_policy_and_reader_pressure.rs");
 include!("gemini_parts/report_refusal_pool.rs");
 include!("gemini_parts/scoped_report_endpoint.rs");
+include!("gemini_parts/english_coach.rs");

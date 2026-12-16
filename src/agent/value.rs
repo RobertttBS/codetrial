@@ -129,3 +129,15 @@ pub(super) fn bounded_profile_text(value: Option<&serde_json::Value>, max_chars:
         .join(" ");
     normalized.chars().take(max_chars).collect()
 }
+
+pub(crate) fn duration_from_metadata(value: Option<&serde_json::Value>) -> u32 {
+    use crate::config::{DEFAULT_DURATION_MIN, MAX_DURATION_MIN, MIN_DURATION_MIN};
+
+    value
+        .filter(|value| python_truthy(value))
+        .and_then(json_int)
+        .map_or(DEFAULT_DURATION_MIN, |duration| {
+            u32::try_from(duration.clamp(MIN_DURATION_MIN.into(), MAX_DURATION_MIN.into()))
+                .expect("a duration clamped to u32 bounds fits in u32")
+        })
+}

@@ -132,7 +132,7 @@ fn body_limit_matches_non_working_reference() {
     // above the largest entry web/lib.js lets the page save; the browser test
     // "the largest report entry the page can save fits the server's ceiling"
     // reads it from src/accounts/reports.rs and holds it to that.
-    assert_eq!(MAX_REPORT_BYTES, 393_216);
+    assert_eq!(MAX_REPORT_BYTES, 655_360);
     assert_eq!(DEFAULT_WEB_DIR, "web");
 }
 
