@@ -37,6 +37,8 @@ function sanitizes() {
     });
     execFileSync(binary, [], {
       stdio: "ignore",
+      timeout: 30_000,
+      killSignal: "SIGKILL",
       env: { ...process.env, ASAN_OPTIONS: "detect_leaks=0" },
     });
     return true;
