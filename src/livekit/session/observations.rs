@@ -10,7 +10,7 @@ use crate::agent::RuntimeState;
 use crate::gemini::{GeminiEvent, GeminiFunctionCall};
 use crate::livekit::turn::{RuntimeActivity, TurnProbes};
 use crate::runtime::{
-    TOOL_END_INTERVIEW, TOOL_LOG_HINT, TOOL_READ_BOARD, TOOL_READ_CONSTRAINTS,
+    TOOL_END_INTERVIEW, TOOL_ENGLISH_COACH, TOOL_LOG_HINT, TOOL_READ_BOARD, TOOL_READ_CONSTRAINTS,
     TOOL_READ_CONVERSATION, TOOL_READ_EDITOR, TOOL_RECORD_FRAMEWORK_EVIDENCE,
 };
 
@@ -26,6 +26,7 @@ pub(super) fn known_tool_name(name: &str) -> &'static str {
         TOOL_LOG_HINT,
         TOOL_RECORD_FRAMEWORK_EVIDENCE,
         TOOL_END_INTERVIEW,
+        TOOL_ENGLISH_COACH,
     ]
     .into_iter()
     .find(|tool| *tool == name)

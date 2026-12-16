@@ -268,6 +268,7 @@ fn a_lookup_to_check_a_claim_stays_silent() {
         InterviewLoop::CodingBehavioral,
         InterviewMode::Coding,
         false,
+        false,
     );
     let described = tools
         .as_array()

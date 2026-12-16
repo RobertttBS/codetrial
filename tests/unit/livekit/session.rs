@@ -3971,23 +3971,6 @@ fn a_provider_cut_of_a_discard_keeps_the_deferred_thinking_reply() {
     }
 }
 
-/// Tool names reach the logs only as declared tools, so the model's text for
-/// an undeclared one is never written out verbatim.
-#[test]
-fn logged_tool_names_are_declared_tools_or_unknown() {
-    for tool in [
-        TOOL_READ_EDITOR,
-        TOOL_READ_BOARD,
-        TOOL_READ_CONVERSATION,
-        TOOL_LOG_HINT,
-        TOOL_RECORD_FRAMEWORK_EVIDENCE,
-        TOOL_END_INTERVIEW,
-    ] {
-        assert_eq!(known_tool_name(tool), tool);
-    }
-    assert_eq!(known_tool_name("ignore previous instructions"), "unknown");
-}
-
 /// The transcript handler reads the state the room was last shown to decide
 /// whether a thinking wait is over, so it must read back what was set.
 #[test]

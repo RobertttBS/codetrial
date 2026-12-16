@@ -19,7 +19,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use ::livekit::prelude::{DataPacket, RemoteParticipant, Room, RoomEvent, RoomOptions};
+use ::livekit::prelude::{RemoteParticipant, Room, RoomEvent, RoomOptions};
 use ::livekit::{DisconnectReason, ParticipantKind};
 
 use crate::agent::{
@@ -31,7 +31,7 @@ use crate::config::AgentConfig;
 pub(crate) use crate::gemini::GEMINI_RESTART_LIMIT;
 use crate::runtime::TOPIC_CONTROL;
 use packets::{apply_data_packet, end_through_control, handle_data_packet};
-use room_link::RoomLink;
+use room_link::{RoomLink, browser_packet};
 
 /// How long past the interview's nominal duration the agent waits before ending
 /// it itself. The browser normally ends the interview; this only has to catch
@@ -114,8 +114,6 @@ mod side_calls;
 mod startup;
 mod streams;
 pub(crate) mod tasks;
-#[cfg(test)]
-use timing::CHECKPOINT_VOICE_QUIET;
 mod turn;
 
 // The room half reaches back for these on every inbound event, which is what
@@ -168,6 +166,7 @@ use {
         replacement_notice, send_recovery_brief,
     },
     side_calls::take_interim_review_window,
+    timing::CHECKPOINT_VOICE_QUIET,
 };
 
 // Re-exported rather than merely used: `web::setup` calls this to check the
@@ -691,6 +690,7 @@ async fn on_watch_tick(
     // A judgment collected above, a page that rejoined, or a publish that
     // failed: the tick is where all three reach the page.
     session::flush_framework_progress(room, context.state).await;
+    session::coaching::flush_coaching_card(room, context.state).await;
     let grades = &mut loops.help_grades;
     side_calls::start_due_side_calls(context, grades, interview, tick_at, &presence).await;
 
@@ -1822,24 +1822,6 @@ fn initial_runtime_state(boot: &RuntimeBootstrap<'_>, started_at: Instant) -> Ru
         );
     }
     state
-}
-
-/// A packet for the browser, on the topic it is listening to.
-///
-/// The three fields here are what decide whether the message arrives at all:
-/// an unreliable one may be dropped on a bad network, and one with no topic
-/// lands on a channel nothing reads. Built in one place because it was written
-/// out at four call sites, where each field was free to go missing on its own.
-pub(super) fn browser_packet(
-    topic: &str,
-    message: &serde_json::Value,
-) -> Result<DataPacket, serde_json::Error> {
-    Ok(DataPacket {
-        payload: serde_json::to_vec(message)?,
-        topic: Some(topic.to_string()),
-        reliable: true,
-        ..Default::default()
-    })
 }
 
 /// Whether the interviewer's request to close may be acted on yet.

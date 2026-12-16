@@ -132,6 +132,7 @@ pub(in crate::livekit) struct Driver<'r, 'c, 'i> {
     evictions_omitted: usize,
     failed_thinking: Option<bool>,
     failed_framework: Option<Vec<&'static str>>,
+    failed_coaching_card: Option<Option<String>>,
     round: Option<&'static str>,
     evictions: VecDeque<String>,
     tick: tokio::time::Interval,
@@ -164,6 +165,7 @@ impl<'r, 'c, 'i> Driver<'r, 'c, 'i> {
             evictions_omitted: 0,
             failed_thinking: None,
             failed_framework: None,
+            failed_coaching_card: None,
             round: None,
             #[cfg(test)]
             evictions: room.take_eviction_seed().into(),
@@ -339,6 +341,7 @@ impl<'r, 'c, 'i> Driver<'r, 'c, 'i> {
                 self.loops.presence.returned();
                 self.context.state.announce_thinking();
                 self.context.state.framework_published.clear();
+                self.context.state.coaching_published = None;
             }
             RoomEvent::ParticipantConnected(p) if is_duplicate_agent(&p, &self.agent) => {
                 let identity = p.identity().0;
@@ -611,6 +614,17 @@ impl<'r, 'c, 'i> Driver<'r, 'c, 'i> {
                 self.failed_framework = None;
             } else {
                 self.failed_framework = Some(phases);
+            }
+        }
+        if let Some(target) = session::coaching::coaching_card_unpublished(self.context.state)
+            && self.failed_coaching_card.as_ref() != Some(&target)
+        {
+            let message = session::coaching::coaching_card_message(target.as_deref());
+            if self.notice(&message, "the recovered coaching card").await? {
+                self.context.state.coaching_published = target;
+                self.failed_coaching_card = None;
+            } else {
+                self.failed_coaching_card = Some(target);
             }
         }
         while let Some(identity) = self.evictions.pop_front() {

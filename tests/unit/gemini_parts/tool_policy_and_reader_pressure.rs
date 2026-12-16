@@ -125,8 +125,12 @@ fn coding_only_tool_schema_excludes_behavioral_phases_on_both_surfaces() {
     // Only a whiteboard is offered the tool at all.
     for mode in [InterviewMode::Coding, InterviewMode::Whiteboard] {
         if !crate::agent::evidence_tool_declared(mode) {
-            let tools =
-                live_tool_declarations(crate::agent::InterviewLoop::CodingBehavioral, mode, false);
+            let tools = live_tool_declarations(
+                crate::agent::InterviewLoop::CodingBehavioral,
+                mode,
+                false,
+                false,
+            );
             assert!(
                 tools
                     .as_array()
@@ -136,9 +140,14 @@ fn coding_only_tool_schema_excludes_behavioral_phases_on_both_surfaces() {
             );
             continue;
         }
-        let coding = live_tool_declarations(crate::agent::InterviewLoop::CodingOnly, mode, false);
-        let full =
-            live_tool_declarations(crate::agent::InterviewLoop::CodingBehavioral, mode, false);
+        let coding =
+            live_tool_declarations(crate::agent::InterviewLoop::CodingOnly, mode, false, false);
+        let full = live_tool_declarations(
+            crate::agent::InterviewLoop::CodingBehavioral,
+            mode,
+            false,
+            false,
+        );
         let find = |tools: Value| {
             tools
                 .as_array()

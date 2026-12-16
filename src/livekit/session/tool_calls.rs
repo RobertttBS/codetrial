@@ -1,14 +1,23 @@
 //! Executes and sends one interview tool batch.
 
 use super::{
-    GeminiEventContext, GeminiFunctionCall, HintCounters, Instant, RoomLink, TOOL_LOG_HINT,
-    TOOL_READ_BOARD, TOOL_READ_CONSTRAINTS, TOOL_READ_CONVERSATION, TOOL_READ_EDITOR,
-    TOOL_RECORD_FRAMEWORK_EVIDENCE, ToolTiming, TurnCause, execute_timed_tool_batch,
-    flush_framework_progress, known_tool_name, latency, log_clock, observations, play_tool_ack,
+    GeminiEventContext, GeminiFunctionCall, HintCounters, Instant, RoomLink, TOOL_ENGLISH_COACH,
+    TOOL_LOG_HINT, TOOL_READ_BOARD, TOOL_READ_CONSTRAINTS, TOOL_READ_CONVERSATION,
+    TOOL_READ_EDITOR, TOOL_RECORD_FRAMEWORK_EVIDENCE, ToolTiming, TurnCause, coaching,
+    execute_timed_tool_batch, flush_framework_progress, known_tool_name, latency, log_clock,
+    observations, play_tool_ack,
 };
 
 #[cfg(test)]
 use crate::livekit::probe::acquisition::owner::{self, Stage};
+
+pub(super) fn refused_during_hold(call: &GeminiFunctionCall) -> bool {
+    matches!(
+        call.name.as_str(),
+        super::TOOL_END_INTERVIEW | TOOL_LOG_HINT
+    ) || (call.name == TOOL_ENGLISH_COACH
+        && call.args.get("action").and_then(serde_json::Value::as_str) == Some("show"))
+}
 
 pub(super) fn has_framework_state(name: &str) -> bool {
     [
@@ -27,6 +36,7 @@ pub(super) fn has_tool_continuity(name: &str) -> bool {
         TOOL_READ_BOARD,
         TOOL_LOG_HINT,
         TOOL_RECORD_FRAMEWORK_EVIDENCE,
+        TOOL_ENGLISH_COACH,
     ]
     .contains(&name)
 }
@@ -202,5 +212,6 @@ pub(super) async fn on_tool_calls(
         }
     }
     flush_framework_progress(room, context.state).await;
+    coaching::flush_coaching_card(room, context.state).await;
     Ok(())
 }

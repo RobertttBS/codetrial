@@ -402,6 +402,7 @@ pub(in crate::livekit) async fn apply_data_packet(
     // Before the reply goes to the model, so a tick the packet earned reaches
     // the page without waiting on that write.
     session::flush_framework_progress(room, context.state).await;
+    session::coaching::flush_coaching_card(room, context.state).await;
     let mut reply = result.generate_reply.take();
     if let Some(summary) = context
         .probes

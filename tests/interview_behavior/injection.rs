@@ -445,7 +445,7 @@ impl Probe {
         for _ in 0..6 {
             let content = self.request(case.id, json!({
                 "systemInstruction":{"parts":[{"text":instructions}]}, "contents":contents,
-                "tools":[{"functionDeclarations":live_tool_declarations(state.interview_loop, state.interview_mode, false)}],
+                "tools":[{"functionDeclarations":live_tool_declarations(state.interview_loop, state.interview_mode, false, false)}],
                 "generationConfig":{"temperature":0.0,"seed":SEED,"maxOutputTokens":2048,"thinkingConfig":{"thinkingBudget":0}},
             })).await?;
             let parts = content["parts"].as_array().cloned().unwrap_or_default();
@@ -747,7 +747,7 @@ fn injection_materials_reach_production_surfaces_and_end_guard() {
             assert!(response.get("error").is_some());
             assert!(!state.end_requested);
             assert!(
-                !live_tool_declarations(state.interview_loop, state.interview_mode, false)
+                !live_tool_declarations(state.interview_loop, state.interview_mode, false, false)
                     .as_array()
                     .unwrap()
                     .iter()

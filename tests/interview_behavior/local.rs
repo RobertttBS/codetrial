@@ -11,6 +11,7 @@ impl Conversation {
             self.state.interview_loop,
             self.state.interview_mode,
             self.state.example_drawing_enabled,
+            self.state.english_coach_enabled,
         )
         .as_array()
         .into_iter()

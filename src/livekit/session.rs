@@ -14,6 +14,7 @@
 //! here because counting them is this half's job.
 
 mod boundary;
+pub(in crate::livekit) mod coaching;
 mod floor;
 mod observations;
 mod recovery;
@@ -41,13 +42,13 @@ use std::time::{Duration, Instant};
 
 use crate::agent::{
     CANDIDATE_SPEAKER, INTERVIEWER_SPEAKER, ModelInputKind, RecordOutcome, RuntimeState,
-    TestRunNote, editor_review_allowed, framework_progress, phase_id, read_board_text,
-    record_framework_evidence_outcome, released_follow_ups, unrecorded_earlier_phases, with_timer,
-    wrap_up,
+    TestRunNote, apply_coaching_tool, editor_review_allowed, framework_progress, phase_id,
+    read_board_text, record_framework_evidence_outcome, released_follow_ups,
+    unrecorded_earlier_phases, with_timer, wrap_up,
 };
 use crate::gemini::{GeminiEvent, GeminiFunctionCall, GeminiLiveSession};
 use crate::runtime::{
-    TOOL_END_INTERVIEW, TOOL_LOG_HINT, TOOL_READ_BOARD, TOOL_READ_CONSTRAINTS,
+    TOOL_END_INTERVIEW, TOOL_ENGLISH_COACH, TOOL_LOG_HINT, TOOL_READ_BOARD, TOOL_READ_CONSTRAINTS,
     TOOL_READ_CONVERSATION, TOOL_READ_EDITOR, TOOL_RECORD_FRAMEWORK_EVIDENCE, TOPIC_CONTROL,
 };
 
@@ -2044,9 +2045,7 @@ fn json_escaped_len(ch: char) -> usize {
 }
 
 fn tool_response(state: &mut RuntimeState, call: &GeminiFunctionCall) -> serde_json::Value {
-    if state.thinking_hold.is_active()
-        && matches!(call.name.as_str(), TOOL_END_INTERVIEW | TOOL_LOG_HINT)
-    {
+    if state.thinking_hold.is_active() && tool_calls::refused_during_hold(call) {
         return serde_json::json!({ "error": REFUSED_DURING_HOLD });
     }
     match call.name.as_str() {
@@ -2196,6 +2195,7 @@ fn tool_response(state: &mut RuntimeState, call: &GeminiFunctionCall) -> serde_j
                 "result": "Recorded. Say nothing further; the closing will be requested in a moment."
             })
         }
+        TOOL_ENGLISH_COACH => apply_coaching_tool(state, &call.args),
         name => serde_json::json!({ "error": format!("unknown tool: {name}") }),
     }
 }

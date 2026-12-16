@@ -41,6 +41,7 @@ fn example_drawing_is_explicit_and_coding_only() {
                 boot.interview_loop,
                 mode,
                 boot.example_drawing_enabled,
+                boot.english_coach_enabled,
             );
             assert_eq!(
                 tools
@@ -433,4 +434,40 @@ fn a_whiteboard_interview_keeps_the_camera_off_the_board_stream() {
     };
     assert!(held_at(InterviewMode::Coding));
     assert!(!held_at(InterviewMode::Whiteboard));
+}
+
+#[test]
+fn english_coaching_tool_is_declared_only_when_enabled() {
+    for mode in [InterviewMode::Coding, InterviewMode::Whiteboard] {
+        for interview_loop in [InterviewLoop::CodingOnly, InterviewLoop::CodingBehavioral] {
+            let off = codetrial::gemini::live_tool_declarations(interview_loop, mode, false, false);
+            assert!(
+                off.as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|tool| tool["name"] != codetrial::runtime::TOOL_ENGLISH_COACH),
+                "flag off must omit english_coaching: {mode:?} {interview_loop:?}"
+            );
+
+            let on = codetrial::gemini::live_tool_declarations(interview_loop, mode, false, true);
+            let tool = on
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|tool| tool["name"] == codetrial::runtime::TOOL_ENGLISH_COACH)
+                .expect("flag on must declare english_coaching")
+                .clone();
+            let params = &tool["parameters"];
+            assert_eq!(params["type"], "OBJECT");
+            assert_eq!(params["required"], serde_json::json!(["action"]));
+            assert_eq!(
+                params["properties"]["action"]["enum"],
+                serde_json::json!(["show", "retry", "passed", "skip"])
+            );
+            for field in ["action", "said", "target", "note"] {
+                assert_eq!(params["properties"][field]["type"], "STRING");
+            }
+            assert_eq!(params["properties"]["askedInMandarin"]["type"], "BOOLEAN");
+        }
+    }
 }
