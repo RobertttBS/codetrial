@@ -1,7 +1,7 @@
 # Functions the mutation gate cannot judge, because `cargo test` cannot reach
 # them. Matched against the mutant names that `cargo mutants --list` prints.
 #
-# EXCLUSIONS: 106
+# EXCLUSIONS: 108
 #
 # That number is checked by `scripts/test.sh`, so adding an entry means editing
 # this line too. The point is not the count, it is that the list only ever grows
@@ -296,6 +296,10 @@
 # `agent_state_attributes`). The live turn-taking run through
 # scripts/browser-check.sh is what saw them arrive.
 #
+# `flush_coaching_card` and `publish_coaching_card` are that class again: each
+# takes a `&RoomLink` to write one packet. What decides them is tested without
+# a room (`coaching_card_unpublished`, `coaching_card_message`).
+#
 # `collect_phase_judgment`, `await_phase_judgment`, `finish_phase_judgment`
 # and `settle_phase_judge` are the room's half of the phase judge: they await
 # a spawned call, apply its answer to the live `GeminiEventContext` and tell
@@ -468,6 +472,8 @@ exclude_re = [
     "encode_video_frame_jpeg_off_thread",
     "publish_thinking_state",
     "flush_thinking_notice",
+    "flush_coaching_card",
+    "publish_coaching_card",
     "publish_opening_attributes",
     "collect_phase_judgment",
     "await_phase_judgment",

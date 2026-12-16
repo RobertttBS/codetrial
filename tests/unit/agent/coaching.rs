@@ -216,3 +216,15 @@ fn invalid_actions_missing_fields_and_disabled_flag_return_errors_without_mutati
     assert!(bad_show.get("error").is_some(), "{bad_show}");
     assert_eq!(state.coaching_items, snapshot);
 }
+
+#[test]
+fn a_disabled_session_has_no_active_target() {
+    let mut state = enabled_state();
+    apply_coaching_tool(
+        &mut state,
+        &json!({ "action": "show", "said": "open map", "target": "Initialize a map." }),
+    );
+    assert!(active_coaching_target(&state).is_some());
+    state.english_coach_enabled = false;
+    assert_eq!(active_coaching_target(&state), None);
+}

@@ -776,6 +776,8 @@ impl<'r, 'c, 'i> Driver<'r, 'c, 'i> {
                 && self.context.state.thinking_notice != self.failed_thinking)
             || session::framework_progress_unpublished(self.context.state)
                 .is_some_and(|phases| self.failed_framework.as_ref() != Some(&phases))
+            || session::coaching::coaching_card_unpublished(self.context.state)
+                .is_some_and(|target| self.failed_coaching_card.as_ref() != Some(&target))
     }
 
     async fn drain(&mut self, session: &mut GeminiLiveSession) -> Result<bool, Cancelled> {
