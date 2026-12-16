@@ -3,7 +3,10 @@
 
 use serde_json::{Value, json};
 
-use crate::agent::{CoachingItem, CoachingStatus, bounded_model_text};
+use super::{JUDGMENT_RULES, refused_judgments};
+use crate::agent::{
+    CoachingItem, CoachingStatus, Problem, bounded_model_text, names_published_problem,
+};
 
 pub(super) const MAX_MINOR_SLIPS: usize = 8;
 const MAX_COACHING_NOTE_TEXT_CHARS: usize = 240;
@@ -95,15 +98,35 @@ fn bounded_non_empty(value: &Value) -> Option<String> {
     (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
+/// Whether one row may reach the candidate. The rows skip the report
+/// validator, so a refused one is dropped here rather than spending a repair.
+/// `said` quotes the candidate, so only the problem's name is refused in it,
+/// and the two language rules do not apply to notes about their English.
+fn publishable(title: &str, said: &str, phrasing: &str, note: &str) -> bool {
+    let named = [said, phrasing, note]
+        .iter()
+        .any(|text| names_published_problem(title, text));
+    let judged = [phrasing, note].iter().any(|text| {
+        refused_judgments(text, false)
+            .iter()
+            .any(|(reason, _)| *reason == JUDGMENT_RULES[0].reason)
+    });
+    !named && !judged
+}
+
 /// Builds the server-owned `englishCoachingNotes` array: live coaching items
-/// first (with Mandarin prefix and live status), followed by model-reported
-/// minor slips.
-pub(super) fn build_english_coaching_notes(
+/// first (with Mandarin prefix and live status), followed by the minor slips
+/// `strip_minor_slips` already normalized.
+fn build_english_coaching_notes(
     coaching_items: &[CoachingItem],
     minor_slips: &[Value],
+    title: &str,
 ) -> Value {
     let mut notes = Vec::with_capacity(coaching_items.len() + minor_slips.len());
     for item in coaching_items {
+        if !publishable(title, &item.said, &item.target, &item.note) {
+            continue;
+        }
         let said = if item.asked_in_mandarin {
             format!("(Asked in Mandarin: {})", item.said)
         } else {
@@ -120,11 +143,11 @@ pub(super) fn build_english_coaching_notes(
             "status": status,
         }));
     }
-    for slip in minor_slips
-        .iter()
-        .filter_map(normalize_minor_slip)
-        .take(MAX_MINOR_SLIPS)
-    {
+    for slip in minor_slips {
+        let field = |key: &str| slip[key].as_str().unwrap_or_default();
+        if !publishable(title, field("said"), field("phrasing"), field("note")) {
+            continue;
+        }
         notes.push(json!({
             "said": slip["said"],
             "phrasing": slip["phrasing"],
@@ -135,7 +158,11 @@ pub(super) fn build_english_coaching_notes(
     Value::Array(notes)
 }
 
-pub(super) fn attach_english_coaching_notes(report: &mut Value, coaching_items: &[CoachingItem]) {
+pub(super) fn attach_english_coaching_notes(
+    report: &mut Value,
+    coaching_items: &[CoachingItem],
+    problem: &Problem,
+) {
     let Some(object) = report.as_object_mut() else {
         return;
     };
@@ -145,6 +172,6 @@ pub(super) fn attach_english_coaching_notes(report: &mut Value, coaching_items: 
         .unwrap_or_default();
     object.insert(
         "englishCoachingNotes".to_string(),
-        build_english_coaching_notes(coaching_items, &slips),
+        build_english_coaching_notes(coaching_items, &slips, problem.source_title().unwrap_or("")),
     );
 }

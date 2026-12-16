@@ -361,3 +361,62 @@ fn disabled_coach_rejects_minor_slips_and_omits_coaching_notes_and_fallback_keep
     assert_eq!(notes[1]["status"], "Needs practice");
     assert_eq!(notes[2]["status"], "Needs practice");
 }
+
+#[test]
+fn coaching_note_rows_drop_problem_names_and_personality_judgments() {
+    let problem = get_problem(Some("two-sum"));
+    let slip = |said: &str, phrasing: &str, note: &str| json!({ "said": said, "phrasing": phrasing, "note": note });
+    let item = |said: &str, note: &str| CoachingItem {
+        said: said.to_string(),
+        target: "It takes linear time.".to_string(),
+        note: note.to_string(),
+        asked_in_mandarin: false,
+        failed_attempts: 0,
+        status: CoachingStatus::Practiced,
+    };
+    let mut raw = valid_strict_report();
+    raw["minorSlips"] = json!([
+        slip("this is two sum", "This is Two Sum.", "Capitalize it."),
+        slip("Two Sum is easy", "It is easy.", "Add a subject."),
+        slip("i loop", "I loop.", "You sounded nervous here."),
+        slip("i loop", "I am nervous.", "Add a verb."),
+        slip(
+            "i am nervous about overflow",
+            "I'm worried about overflow.",
+            "Use worried."
+        ),
+        slip("lenght", "length", "Pronunciation: not the Mandarin sound."),
+    ]);
+    let items = [
+        item("it take linear", "Add the s."),
+        item("it take linear", "You seemed confident but rushed."),
+    ];
+    for (raw, note, expected) in [
+        (
+            Some(&raw),
+            None,
+            vec!["it take linear", "i am nervous about overflow", "lenght"],
+        ),
+        (None, Some("timed out"), vec!["it take linear"]),
+    ] {
+        let card = final_report_with_coach(
+            raw,
+            0,
+            note,
+            problem,
+            coach_rounds(),
+            InterviewMode::Coding,
+            false,
+            true,
+            &items,
+        );
+        assert_eq!(card.get("incomplete").is_some(), raw.is_none(), "{card}");
+        let said = card["englishCoachingNotes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["said"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(said, expected);
+    }
+}
