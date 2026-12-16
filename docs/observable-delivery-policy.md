@@ -139,6 +139,13 @@ enforcement whether English Coach is enabled or disabled. Phrasing notes are
 emitted only in the server-owned `englishCoachingNotes` array and never alter
 scores, phase ratings, or the hiring verdict.
 
+With English Coach on, the rows of `englishCoachingNotes` are about the
+candidate's English, so the two language rules do not apply to them and they do
+not go through the report validator. The server drops a row instead when any of
+its fields names the published problem, or when its suggested phrasing or note
+makes a delivery or personality judgment. What the candidate said is quoted, so
+it is checked for the problem's name only.
+
 ## Peer feedback
 
 Peer feedback is human-authored and unscanned, visible only to the two session

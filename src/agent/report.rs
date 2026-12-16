@@ -1400,7 +1400,11 @@ pub fn final_report_with_coach(
                         eprintln!("codetrial report_communication_unassessed evidence=sufficient");
                     }
                     if english_coach_enabled {
-                        english_coach::attach_english_coaching_notes(&mut report, coaching_items);
+                        english_coach::attach_english_coaching_notes(
+                            &mut report,
+                            coaching_items,
+                            problem,
+                        );
                     }
                     report
                         .as_object_mut()
@@ -1424,7 +1428,7 @@ pub fn final_report_with_coach(
     eprintln!("codetrial report_incomplete reason={reason}{detail}");
     let mut fallback = fallback_report(hints_used, reason);
     if english_coach_enabled {
-        english_coach::attach_english_coaching_notes(&mut fallback, coaching_items);
+        english_coach::attach_english_coaching_notes(&mut fallback, coaching_items, problem);
     }
     fallback
 }
