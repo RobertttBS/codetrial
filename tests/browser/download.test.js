@@ -50,7 +50,7 @@ for (const [path, name] of [
     const download = new Function(
       "scope",
       `with (scope) {
-      ${name === "exportSavedReport" ? `${functionBody(read(path), "downloadSavedReport")}\n}` : ""}
+      ${name === "exportSavedReport" ? `${functionBody(read(path), "savedAttemptMarkdownInput")}\n}\n${functionBody(read(path), "downloadSavedReport")}\n}` : ""}
       ${name === "downloadReport" ? `${functionBody(read(path), "syncPracticeFocusButtons")}\n}` : ""}
       ${functionBody(read(path), name)}
       }
