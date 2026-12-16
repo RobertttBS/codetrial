@@ -11,9 +11,9 @@
 | :--- | :--- | :--- | :--- |
 | 1 | **模式啟動與相容性** | 在大廳新增 `English Coach` 勾選開關（預設關閉）。開啟時啟用英文糾正與報告訂正表；關閉時 100% 維持原本純模擬面試行為、公平性檢查與所有自動化測試。 | `web/index.html`、`web/app.js`、`src/web/token.rs`、`src/runtime.rs` |
 | 2 | **當場糾正與放行規則** | 1. 疑似語音辨識誤聽時，`Jim` 必須先確認原意再糾正。<br>2. 遇到中式英文、錯誤技術搭配詞或影響理解的文法與發音時，`Jim` 當場示範 1 句道地工程師說法，並要求使用者完整重說。<br>3. 重說通過即回到演算法討論；若重說滿 **2 次**仍未全對，或使用者說 `skip`，系統先放行解題並將該句列入課後必練清單。<br>4. 不影響溝通的極小口誤（單複數或冠詞漏字）當下不打斷思路，統一收錄至課後報告。 | `src/agent/prompts/instructions.rs`、`src/agent/runtime_state.rs` |
-| 3 | **卡詞求救與教學語言** | 當使用者忘記單字或不知道如何用英文描述演算法動作時，可以直接講中文求救；`Jim` 聽懂原音後，全程使用**簡單清楚的英文**示範道地句型，並請使用者用英文重說一遍。 | `src/agent/prompts/instructions.rs`、`src/agent/transcript.rs` |
-| 4 | **畫面固定句型提示卡** | 當進入英文糾正或重說練習時，面試房間右側欄（`Live CC` 字幕列上方）固定顯示「句型提示卡」（目標英文句型）。使用者開口跟讀時，卡片文字持續保留，不會被自己的即時字幕覆蓋，直到重練完成或跳過才收起。 | `src/protocol.rs`、`src/gemini.rs`、`web/interview.html`、`web/interview.js`、`web/styles.css` |
-| 5 | **Markdown 課後報告與一鍵複製** | 1. 保留原報告所有演算法分數、溝通分數與 `REACTO` 檢核。<br>2. 新增獨立 `English Coaching Notes` 對照表（包含當場重練句與未打斷小口誤）。<br>3. 同步輸出至 `.md` 匯出格式，並在報告視窗與歷史紀錄視窗新增一鍵 **`Copy Markdown`** 按鈕（附可展開的純文字 Markdown 備援區塊），方便直接複製貼上至其他筆記軟體。 | `src/agent/prompts/assessment.rs`、`src/agent/report.rs`、`web/render.js`、`web/interview.js`、`web/app.js` |
+| 3 | **卡詞求救與教學語言** | 當使用者忘記單字或不知道如何用英文描述演算法動作時，可以直接講中文求救；`Jim` 聽懂原音後，全程使用**簡單清楚的英文**示範道地句型，並請使用者用英文重說一遍。 | `src/agent/prompts/instructions.rs` |
+| 4 | **畫面固定句型提示卡** | 當進入英文糾正或重說練習時，面試房間右側欄（`Live CC` 字幕列上方）固定顯示「句型提示卡」（目標英文句型）。使用者開口跟讀時，卡片文字持續保留，不會被自己的即時字幕覆蓋，直到重練完成或跳過才收起。 | `src/agent/coaching.rs`、`src/livekit/session/coaching.rs`、`src/gemini/setup.rs`、`web/interview.html`、`web/interview.js`、`web/styles.css` |
+| 5 | **Markdown 課後報告與一鍵複製** | 1. 保留原報告所有演算法分數、溝通分數與 `REACTO` 檢核。<br>2. 新增獨立 `English Coaching Notes` 對照表（包含當場重練句與未打斷小口誤）。<br>3. 同步輸出至 `.md` 匯出格式，並在報告視窗與歷史紀錄視窗新增一鍵 **`Copy Markdown`** 按鈕（附可展開的純文字 Markdown 備援區塊），方便直接複製貼上至其他筆記軟體。 | `src/agent/prompts/assessment.rs`、`src/agent/report.rs`、`src/agent/report/english_coach.rs`、`web/render.js`、`web/interview.js`、`web/app.js` |
 
 ---
 
