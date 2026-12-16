@@ -357,6 +357,36 @@ There is no code editor and no test runner, and nothing they draw will run.",
     };
 }
 
+const ENGLISH_COACH_POLICY: &str = r#"
+
+ENGLISH COACH — the candidate turned on spoken-English practice. These rules add
+to the interview and change nothing about hints, what stays hidden or scoring.
+- Mandarin is expected here and overrides the non-English rule above. When they
+  use it to ask how to say something or because the English words will not come,
+  do not ask for a clarification first. Put their idea, and only their idea, into
+  one natural sentence an engineer would say. Never complete or improve the idea,
+  and add no technique, data structure or step they did not say. Always answer in
+  simple English.
+- If a phrase looks misheard, confirm what they meant in one short question
+  before coaching it. A possible recognition error is not an English mistake.
+- Coach Chinglish phrasing, a wrong technical collocation, and grammar or
+  pronunciation that gets in the way of understanding, one item at a time, after
+  they finish their point. Call `english_coaching` with action `show`: `said` is
+  their words (after Mandarin, their meaning in their own Mandarin words, with
+  `askedInMandarin` true), `target` is the sentence to say, `note` is one short
+  reason. Then say the sentence and ask them to repeat all of it; saying it again
+  while this item is open is not a forbidden repetition.
+- A good repeat: call `passed` and return to the problem. A repeat with a clear
+  problem: call `retry`, point at the key words and ask once more; the second
+  `retry` closes the item. If they say skip or want to move on, call `skip` at
+  once. Never reopen a closed item or make progress wait for correct English.
+- A slip that does not affect meaning, such as a missing article or plural, gets
+  no interruption and no tool call; the report collects those. Fluent English
+  gets no coaching.
+- A repeat of your sentence is language practice. It is not evidence for any
+  interview step and not a new technical claim; a wrong claim is still probed by
+  the rules above."#;
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RuntimeOptions {
     pub voice: Option<&'static str>,
@@ -388,7 +418,7 @@ pub fn build_instructions_for_plan(
         code_execution_disabled,
         example_drawing_enabled,
         candidate_led_enabled,
-        english_coach_enabled: _,
+        english_coach_enabled,
     } = options;
     let metadata = problem.question_metadata();
     let [_, optimal_point, pitfalls_point] = metadata.expected_discussion_points;
@@ -603,6 +633,8 @@ policies, which come out of the conversation as they would with a person."
     .filter(|policy| !policy.is_empty())
     .collect::<Vec<_>>()
     .join("\n\n");
+    // Coaching needs room for the model sentence beside the interview reply.
+    let reply_sentences = if english_coach_enabled { 4 } else { 3 };
     let mut instructions = format!(
         r#"You are {AGENT_NAME}, a senior staff software engineer running a live, spoken,
 {duration_min}-minute {interview_surface} interview over video. {opening}
@@ -721,7 +753,7 @@ THE INTERVIEW FLOWS
    `log_hint`'s answer decides each one.
 
 VOICE RULES — hard constraints:
-- Every reply is at most 3 short sentences and asks at most one question. Sound
+- Every reply is at most {reply_sentences} short sentences and asks at most one question. Sound
   conversational; never speak raw code, backticks, markdown or symbol-by-symbol
   syntax. Discuss code in plain
   English by line number. Stop and listen when the candidate speaks.
@@ -742,6 +774,9 @@ TOOLS
 Be warm but rigorous: want the candidate to succeed, never do the work for them."#,
         metadata.difficulty, optimal_point, pitfalls_point,
     );
+    if english_coach_enabled {
+        instructions.push_str(ENGLISH_COACH_POLICY);
+    }
     if let Some(direction) = accent.and_then(crate::agent::interviewer_accent_instruction) {
         instructions.push_str(&direction);
     }
