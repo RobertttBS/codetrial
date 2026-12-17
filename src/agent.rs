@@ -23,7 +23,7 @@ pub(crate) use turn_taking::{
     editor_review_allowed, owed_context, owed_context_after_briefing, thinking_change,
     thinking_check_in, thinking_owes_context, thinking_resume, with_thinking_debt,
 };
-mod coaching;
+pub(crate) mod coaching;
 mod code_work;
 pub(crate) mod communication;
 mod evidence;
@@ -243,8 +243,8 @@ pub const THINKING_CHECK_IN_S: u64 = 120;
 pub(crate) const THINKING_RELEASE_COOLDOWN: std::time::Duration =
     std::time::Duration::from_secs(10);
 
-pub const INTERVIEW_CONTRACT_BUNDLE_VERSION: u32 = 53;
-pub const LIVE_PROMPT_VERSION: u32 = 40;
+pub const INTERVIEW_CONTRACT_BUNDLE_VERSION: u32 = 54;
+pub const LIVE_PROMPT_VERSION: u32 = 41;
 pub const REPORT_PROMPT_VERSION: u32 = 30;
 pub const RUBRIC_VERSION: u32 = 1;
 pub const REPORT_SCHEMA_VERSION: u32 = 4;

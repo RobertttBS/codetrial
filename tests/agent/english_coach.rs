@@ -30,6 +30,12 @@ fn coaching_rules_and_the_wider_reply_cap_follow_the_setting() {
             "`retry`",
             "`skip`",
             "`askedInMandarin`",
+            "Coaching comes first",
+            "checked sentence by sentence",
+            "wait me a second",
+            "Give me a second.",
+            "I'll define a deque and use it as a queue.",
+            "How can I submit my answer?",
         ] {
             assert!(policy.contains(action), "{action}");
         }
