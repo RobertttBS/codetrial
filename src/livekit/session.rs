@@ -1493,7 +1493,7 @@ async fn on_turn_complete(
     if context.activity.floor == Floor::Listening {
         set_agent_state(room, context.agent_state, AGENT_STATE_LISTENING);
     }
-    Ok(())
+    coaching::send_coaching_reminder(context.gemini, context.state).await
 }
 
 fn settle_close_interruption(

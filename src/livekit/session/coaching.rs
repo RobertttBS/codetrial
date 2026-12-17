@@ -1,6 +1,8 @@
 //! Live coaching card publication to the candidate's browser.
 
+use crate::agent::coaching::coaching_reminder;
 use crate::agent::{RuntimeState, active_coaching_target};
+use crate::gemini::GeminiLiveSession;
 use crate::runtime::TOPIC_CONTROL;
 
 use super::{RoomLink, browser_packet};
@@ -49,5 +51,18 @@ async fn publish_coaching_card(
         &coaching_card_message(target),
     )?)
     .await?;
+    Ok(())
+}
+
+pub(in crate::livekit) async fn send_coaching_reminder(
+    gemini: &mut GeminiLiveSession,
+    state: &mut RuntimeState,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let Some(reminder) = coaching_reminder(state) else {
+        return Ok(());
+    };
+    if let Err(error) = super::send_plain_context(gemini, state, &reminder).await {
+        eprintln!("Coaching reminder send failed ({error}); continuing");
+    }
     Ok(())
 }

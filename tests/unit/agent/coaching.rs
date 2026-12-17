@@ -228,3 +228,48 @@ fn a_disabled_session_has_no_active_target() {
     state.english_coach_enabled = false;
     assert_eq!(active_coaching_target(&state), None);
 }
+
+#[test]
+fn coaching_reminder_tracks_flag_active_item_and_ending() {
+    let off = RuntimeState::default();
+    assert_eq!(coaching_reminder(&off), None);
+
+    let mut state = enabled_state();
+    let no_item = coaching_reminder(&state).expect("enabled session gets a reminder");
+    assert!(no_item.starts_with("[SYSTEM EVENT]"));
+    assert!(no_item.contains("do not reply"));
+    assert!(no_item.contains("english_coaching"));
+    assert!(no_item.contains("show"));
+    assert!(no_item.contains("before any interview question"));
+    assert!(no_item.contains("check each one"));
+    assert!(no_item.contains("never agree with words you did not understand"));
+    assert!(no_item.contains("article or plural"));
+
+    apply_coaching_tool(
+        &mut state,
+        &json!({
+            "action": "show",
+            "said": "secret-candidate-phrase",
+            "target": "Secret target phrasing.",
+        }),
+    );
+    let open_item = coaching_reminder(&state).expect("open item gets a reminder");
+    assert!(open_item.starts_with("[SYSTEM EVENT]"));
+    assert!(open_item.contains("do not reply"));
+    assert!(open_item.contains("passed"));
+    assert!(open_item.contains("retry"));
+    assert!(open_item.contains("skip"));
+    assert!(!open_item.contains("secret-candidate-phrase"));
+    assert!(!open_item.contains("Secret target phrasing."));
+
+    let mut ending = state.clone();
+    ending.end_requested = true;
+    assert_eq!(coaching_reminder(&ending), None);
+
+    let mut ended = state.clone();
+    ended.ended = true;
+    assert_eq!(coaching_reminder(&ended), None);
+
+    apply_coaching_tool(&mut state, &json!({ "action": "passed" }));
+    assert_eq!(coaching_reminder(&state), Some(no_item));
+}

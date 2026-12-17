@@ -207,3 +207,55 @@ fn only_opening_a_coaching_card_is_refused_during_a_hold() {
     assert!(tool_calls::has_tool_continuity(TOOL_ENGLISH_COACH));
     assert!(!tool_calls::has_tool_continuity("unknown"));
 }
+
+#[tokio::test]
+async fn turn_complete_sends_non_replying_coaching_reminder_only_when_enabled() {
+    use crate::livekit::tests::fake_recording_socket;
+
+    for enabled in [false, true] {
+        let (gemini, server) = fake_recording_socket(None, 1).await;
+        let (output, _queued) = test_output_audio();
+        let (room, _sent) = RoomLink::recording("room-coaching-reminder");
+        let mut media = CandidateMedia::new();
+        media.identity = Some("candidate".into());
+        let mut harness = Harness {
+            turn: crate::livekit::tests::hold_turn(RuntimeState {
+                english_coach_enabled: enabled,
+                ..RuntimeState::default()
+            }),
+            output,
+            queued: _queued,
+            gemini,
+            board: crate::livekit::board::Board::new(),
+            media,
+            room,
+            sent: _sent,
+        };
+
+        harness.event(GeminiEvent::TurnComplete).await;
+
+        assert!(harness.gemini.input_cause.is_none());
+        assert!(!harness.gemini.busy());
+        assert!(!harness.turn.activity.owes_reply());
+
+        harness.gemini.shutdown().await.unwrap();
+        let messages = tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .unwrap()
+            .unwrap();
+        if enabled {
+            assert_eq!(messages.len(), 1);
+            assert_eq!(messages[0]["clientContent"]["turnComplete"], false);
+            let text = messages[0]["clientContent"]["turns"][0]["parts"][0]["text"]
+                .as_str()
+                .unwrap();
+            assert!(text.starts_with("[SYSTEM EVENT]"));
+
+            // A failed reminder send must log and return Ok(()) rather than
+            // ending the interview.
+            harness.event(GeminiEvent::TurnComplete).await;
+        } else {
+            assert!(messages.is_empty(), "{messages:?}");
+        }
+    }
+}

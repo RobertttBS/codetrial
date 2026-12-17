@@ -39,6 +39,20 @@ pub fn active_coaching_target(state: &RuntimeState) -> Option<&str> {
         .map(|item| item.target.as_str())
 }
 
+/// Returns a private per-turn reminder for the live model when English coaching
+/// is active and the interview is not ending.
+pub(crate) fn coaching_reminder(state: &RuntimeState) -> Option<String> {
+    if !state.english_coach_enabled || state.end_requested || state.ended {
+        return None;
+    }
+    let text = if active_coaching_target(state).is_some() {
+        "[SYSTEM EVENT] Private context, do not reply to it now. A coaching item is open. If the candidate's next speech is a repeat attempt, call `english_coaching` with action `passed` or `retry`; if they want to move on, call `skip`."
+    } else {
+        "[SYSTEM EVENT] Private context, do not reply to it now. When the candidate next finishes speaking, check their English before continuing the interview. If they spoke several sentences, check each one, including the middle ones; a long or technically interesting turn is not a reason to skip this. If it has a grammar error, Chinglish phrasing, or a wrong technical phrase, call `english_coaching` with action `show` for the single worst sentence, say the better sentence, and ask them to repeat it before any interview question. If words are unclear, ask what they meant; never agree with words you did not understand. If it is natural, too short to judge, or only an article or plural slip, continue the interview."
+    };
+    Some(text.to_string())
+}
+
 /// Applies one `english_coaching` tool call to `state` and returns its JSON
 /// payload.
 pub fn apply_coaching_tool(state: &mut RuntimeState, args: &Value) -> Value {
