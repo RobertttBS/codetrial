@@ -296,7 +296,9 @@ Candidate video, off by default, therefore sends one frame in five seconds and
 asks for the low media resolution; the camera is there for presence, and the
 code reaches the model as text. On `gemini-3.1-flash-live-preview` the default
 turn coverage is `TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO`, so every frame
-also counts toward the turn. Outside candidate speech, judged from the
+also counts toward the turn. The default `gemini-live-1` has not had its turn
+coverage measured, so the rule below is kept as written for 3.1. Outside
+candidate speech, judged from the
 microphone's own voice level on every frame or from provider speech detection,
 each Live socket therefore receives one presence frame and no more; during speech frames keep the
 five-second interval. Board images take their own path and are unaffected.
