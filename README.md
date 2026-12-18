@@ -343,7 +343,7 @@ The common ones:
 |---|---|---|
 | `CODETRIAL_WEB_ADDR` | `127.0.0.1:3000` | Listen address |
 | `CODETRIAL_DURATION_MIN` | `45` | Interview length the lobby preselects and `/api/token` grants, unsnapped, to a request that names none (10–90; text that is no whole number refuses startup); see [interview length](docs/interview-length.md) |
-| `GEMINI_LIVE_MODEL` | `gemini-3.1-flash-live-preview` | Realtime interviewer model |
+| `GEMINI_LIVE_MODEL` | `gemini-live-1` | Realtime interviewer model |
 | `GEMINI_REPORT_MODEL` | `gemini-3.1-flash-lite` | Report model |
 | `CODETRIAL_MAX_INTERIM_REVIEWS` | `6` | Quiet-pause report-model reviews per interview; `0` disables them and `72` is the maximum |
 | `CODETRIAL_REVIEW_SPEECH_CLOCK` | `both` | Whose speech a proactive code review (one the editor watcher starts, not one the interviewer asks for) waits to fall quiet: `both` (the candidate's or the interviewer's, whichever was later) or `candidate` (theirs alone), for comparing how often reviews talk over the candidate |
