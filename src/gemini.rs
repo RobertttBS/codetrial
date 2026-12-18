@@ -1232,17 +1232,17 @@ fn live_setup_message(session: &dyn LiveSession, resume: Option<&str>) -> Value 
     if model.starts_with("gemini-3.1-flash-live") {
         setup["setup"]["generationConfig"]["thinkingConfig"] =
             json!({ "thinkingLevel": "minimal" });
-    } else if model.starts_with("gemini-3.8-live") {
-        // Standard 3.8 Live has no configurable thinking level or budget.
+    } else if model.starts_with("gemini-3.8-live") || model.starts_with("gemini-live-1") {
+        // 3.8 takes no level or budget; Live 1 omits it to run at MINIMAL.
         setup["setup"]["generationConfig"]
             .as_object_mut()
             .expect("generation config is an object")
             .remove("thinkingConfig");
 
-        // 3.8 runs a declaration without `behavior` asynchronously, so the
-        // model would speak before a read, a hint or a recorded step it depends
-        // on had answered. Every tool here is written for the blocking turn 3.1
-        // always gives.
+        // Both run a declaration without `behavior` asynchronously, and Live 1
+        // above MINIMAL runs nothing else, so the model would speak before a
+        // read, a hint or a recorded step it depends on had answered. Every
+        // tool here is written for the blocking turn 3.1 always gives.
         for declaration in setup["setup"]["tools"][0]["functionDeclarations"]
             .as_array_mut()
             .expect("tool declarations are a list")

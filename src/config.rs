@@ -19,7 +19,7 @@ pub use providers::{
     order_providers, pool_summary, provider_id_from_room, valid_github_login,
 };
 
-pub const DEFAULT_GEMINI_LIVE_MODEL: &str = "gemini-3.1-flash-live-preview";
+pub const DEFAULT_GEMINI_LIVE_MODEL: &str = "gemini-live-1";
 
 /// How long Gemini waits for silence before deciding the candidate has finished
 /// speaking. Left unset the API picks its own value, and the interview measured

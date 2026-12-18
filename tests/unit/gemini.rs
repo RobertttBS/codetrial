@@ -2716,20 +2716,22 @@ fn live_setup_uses_minimal_thinking_level_for_3_1() {
 }
 
 #[test]
-fn live_setup_omits_thinking_config_for_standard_3_8() {
-    let config = live_config(&[("GEMINI_LIVE_MODEL", "models/gemini-3.8-live")]);
-    let boot = bootstrap(&config, "interview-fixed", Some("two-sum"), 45);
-    for resume in [None, Some("resume-handle")] {
-        assert!(
-            live_setup_message(&boot, resume)["setup"]["generationConfig"]
-                .get("thinkingConfig")
-                .is_none()
-        );
+fn live_setup_omits_thinking_config_for_standard_3_8_and_live_1() {
+    for model in ["models/gemini-3.8-live", "gemini-live-1"] {
+        let config = live_config(&[("GEMINI_LIVE_MODEL", model)]);
+        let boot = bootstrap(&config, "interview-fixed", Some("two-sum"), 45);
+        for resume in [None, Some("resume-handle")] {
+            assert!(
+                live_setup_message(&boot, resume)["setup"]["generationConfig"]
+                    .get("thinkingConfig")
+                    .is_none()
+            );
+        }
     }
 }
 
 #[test]
-fn every_tool_stays_blocking_on_3_8_and_3_1_declares_no_behavior() {
+fn every_tool_stays_blocking_on_3_8_and_live_1_and_3_1_declares_no_behavior() {
     let behaviors = |model: &str| {
         let config = live_config(&[("GEMINI_LIVE_MODEL", model)]);
         let boot = bootstrap(&config, "interview-fixed", Some("two-sum"), 45);
@@ -2740,13 +2742,10 @@ fn every_tool_stays_blocking_on_3_8_and_3_1_declares_no_behavior() {
             .map(|declaration| declaration.get("behavior").cloned())
             .collect::<Vec<_>>()
     };
-    let standard = behaviors("models/gemini-3.8-live");
-    assert!(!standard.is_empty());
-    assert!(
-        standard
-            .iter()
-            .all(|behavior| *behavior == Some(json!("BLOCKING")))
-    );
+    for blocking in ["models/gemini-3.8-live", "gemini-live-1"].map(behaviors) {
+        assert!(!blocking.is_empty());
+        assert_eq!(blocking, vec![Some(json!("BLOCKING")); blocking.len()]);
+    }
     assert!(
         behaviors("gemini-3.1-flash-live-preview")
             .iter()
