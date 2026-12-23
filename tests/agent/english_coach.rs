@@ -426,3 +426,46 @@ fn coaching_note_rows_drop_problem_names_and_personality_judgments() {
         assert_eq!(said, expected);
     }
 }
+
+/// The page drops rows past its own cap in silence, so it has to hold every
+/// live item and every minor slip the agent can send.
+#[test]
+fn the_page_keeps_every_coaching_note_the_agent_can_send() {
+    let browser = std::fs::read_to_string("web/lib.js").expect("web/lib.js is readable");
+    let (_, rest) = browser
+        .split_once("export const MAX_COACHING_NOTES = ")
+        .expect("web/lib.js declares MAX_COACHING_NOTES");
+    let cap: usize = rest
+        .split_once(';')
+        .and_then(|(number, _)| number.trim().parse().ok())
+        .expect("MAX_COACHING_NOTES is a number");
+
+    let mut state = RuntimeState {
+        english_coach_enabled: true,
+        ..RuntimeState::default()
+    };
+    let mut raw = valid_strict_report();
+    raw["minorSlips"] = Value::Array(
+        (0..=cap)
+            .map(|at| {
+                codetrial::agent::apply_coaching_tool(
+                    &mut state,
+                    &json!({ "action": "show", "said": "x", "target": format!("Sentence {at}.") }),
+                );
+                json!({ "said": format!("slip {at}"), "phrasing": "x", "note": "y" })
+            })
+            .collect(),
+    );
+    let card = final_report_with_coach(
+        Some(&raw),
+        0,
+        None,
+        get_problem(Some("two-sum")),
+        coach_rounds(),
+        InterviewMode::Coding,
+        false,
+        true,
+        &state.coaching_items,
+    );
+    assert_eq!(card["englishCoachingNotes"].as_array().unwrap().len(), cap);
+}

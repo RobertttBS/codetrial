@@ -564,9 +564,9 @@ pub(in crate::livekit) async fn candidate_returned(
     }
     presence.returned();
     context.state.announce_thinking();
-    // A rejoined page starts with an empty checklist and hidden coaching card.
+    // A rejoined page starts with an empty checklist.
     context.state.framework_published.clear();
-    context.state.coaching_published = None;
+    context.state.forget_coaching_card();
     resend_startup_readiness(room, context, presence, candidate).await;
 }
 

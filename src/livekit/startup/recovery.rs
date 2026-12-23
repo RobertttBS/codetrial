@@ -341,7 +341,7 @@ impl<'r, 'c, 'i> Driver<'r, 'c, 'i> {
                 self.loops.presence.returned();
                 self.context.state.announce_thinking();
                 self.context.state.framework_published.clear();
-                self.context.state.coaching_published = None;
+                self.context.state.forget_coaching_card();
             }
             RoomEvent::ParticipantConnected(p) if is_duplicate_agent(&p, &self.agent) => {
                 let identity = p.identity().0;

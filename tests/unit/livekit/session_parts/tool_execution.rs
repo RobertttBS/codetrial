@@ -131,10 +131,11 @@ fn coaching_card_publish_tracks_active_target_retries_and_rejoin() {
         serde_json::json!({ "type": "coaching_card", "target": null })
     );
 
-    state.coaching_published = None;
-    assert!(
-        coaching::coaching_card_unpublished(&state).is_none(),
-        "a rejoined page with no active card is not sent a hide message"
+    state.forget_coaching_card();
+    assert_eq!(
+        coaching::coaching_card_unpublished(&state),
+        Some(None),
+        "a returning page may still show a card closed while it was away"
     );
 }
 

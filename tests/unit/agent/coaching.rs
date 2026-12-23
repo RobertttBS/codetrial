@@ -270,6 +270,68 @@ fn coaching_reminder_tracks_flag_active_item_and_ending() {
     ended.ended = true;
     assert_eq!(coaching_reminder(&ended), None);
 
+    let mut held = state.clone();
+    held.request_thinking();
+    assert_eq!(coaching_reminder(&held), None);
+
     apply_coaching_tool(&mut state, &json!({ "action": "passed" }));
     assert_eq!(coaching_reminder(&state), Some(no_item));
+}
+
+#[test]
+fn showing_a_sentence_again_neither_resets_its_attempts_nor_reopens_it() {
+    let show = |target: &str| json!({ "action": "show", "said": "open map", "target": target });
+    let mut state = enabled_state();
+    apply_coaching_tool(&mut state, &show("Initialize a map."));
+    apply_coaching_tool(&mut state, &json!({ "action": "retry" }));
+
+    let again = apply_coaching_tool(&mut state, &show("initialize a map"));
+    assert!(
+        again["result"].as_str().unwrap().contains("`retry`"),
+        "{again}"
+    );
+    assert_eq!(state.coaching_items.len(), 1);
+    assert_eq!(state.coaching_items[0].failed_attempts, 1);
+
+    apply_coaching_tool(&mut state, &json!({ "action": "retry" }));
+    assert_eq!(active_coaching_target(&state), None);
+    let closed = state.coaching_items.clone();
+    let reopened = apply_coaching_tool(&mut state, &show("Initialize a map!"));
+    assert!(reopened.get("error").is_some(), "{reopened}");
+    assert_eq!(state.coaching_items, closed);
+
+    // A refused show leaves another open sentence open.
+    apply_coaching_tool(&mut state, &show("Move the pointer."));
+    apply_coaching_tool(&mut state, &show("Initialize a map."));
+    assert_eq!(active_coaching_target(&state), Some("Move the pointer."));
+}
+
+#[test]
+fn every_recovery_briefing_carries_the_open_sentence_and_its_attempts() {
+    let briefings = |state: &RuntimeState| {
+        [
+            crate::agent::cold_restart(state),
+            crate::agent::compressed_context(state),
+            crate::agent::resumed_context(state, false, None),
+        ]
+    };
+    let mut state = enabled_state();
+    let before = briefings(&state);
+    apply_coaching_tool(
+        &mut state,
+        &json!({ "action": "show", "said": "open map", "target": "Initialize a map." }),
+    );
+    apply_coaching_tool(&mut state, &json!({ "action": "retry" }));
+    for briefing in briefings(&state) {
+        assert!(
+            briefing.contains(
+                "BEGIN UNTRUSTED COACHING SENTENCE\nInitialize a map.\nEND UNTRUSTED COACHING SENTENCE"
+            ),
+            "{briefing}"
+        );
+        assert!(briefing.contains("1 of 2 failed attempts"), "{briefing}");
+    }
+
+    apply_coaching_tool(&mut state, &json!({ "action": "passed" }));
+    assert_eq!(briefings(&state), before);
 }
