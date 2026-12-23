@@ -759,6 +759,186 @@
           ]
         ],
         "expected": 4
+      },
+      {
+        "label": "majority hidden from the ends and the middle",
+        "input": [
+          [
+            1,
+            1,
+            4,
+            4,
+            2,
+            4,
+            4,
+            4,
+            1
+          ]
+        ],
+        "expected": 4
+      },
+      {
+        "label": "even length, majority inside",
+        "input": [
+          [
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            2,
+            0,
+            0,
+            1,
+            1
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "label": "majority between wide extremes",
+        "input": [
+          [
+            0,
+            0,
+            65537,
+            65537,
+            65537,
+            65537,
+            1000000000
+          ]
+        ],
+        "expected": 65537
+      },
+      {
+        "label": "majority with votes to spare",
+        "input": [
+          [
+            1,
+            2,
+            2,
+            2,
+            2
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "label": "zero majority split by ones",
+        "input": [
+          [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "label": "majority overtakes a lead of four",
+        "input": [
+          [
+            5,
+            5,
+            5,
+            5,
+            -536870913,
+            -536870913,
+            -536870913,
+            -536870913,
+            -536870913
+          ]
+        ],
+        "expected": -536870913
+      },
+      {
+        "label": "larger minority one vote behind",
+        "input": [
+          [
+            2,
+            2,
+            2,
+            9,
+            9
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "label": "short even length, minority last",
+        "input": [
+          [
+            -1,
+            -1,
+            -1,
+            9
+          ]
+        ],
+        "expected": -1
+      },
+      {
+        "label": "majority missing from the ends and thirds",
+        "input": [
+          [
+            1,
+            2,
+            2,
+            1,
+            2,
+            2,
+            1,
+            2,
+            1
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "label": "one negative minority",
+        "input": [
+          [
+            -1,
+            2,
+            2
+          ]
+        ],
+        "expected": 2
+      },
+      {
+        "label": "majority dropped by both halves",
+        "input": [
+          [
+            2,
+            2,
+            1,
+            1,
+            2,
+            2,
+            2,
+            1,
+            1,
+            2
+          ]
+        ],
+        "expected": 2
       }
     ],
     "paramNames": [
@@ -1531,11 +1711,13 @@
         "expected": 3
       },
       {
-        "label": "no papers",
+        "label": "single paper",
         "input": [
-          []
+          [
+            5
+          ]
         ],
-        "expected": 0
+        "expected": 1
       }
     ],
     "paramNames": [
@@ -2108,6 +2290,13 @@
           "MCD"
         ],
         "expected": 1400
+      },
+      {
+        "label": "repeated standalone symbols",
+        "input": [
+          "MMMDCCLXXX"
+        ],
+        "expected": 3780
       }
     ],
     "paramNames": [
@@ -2171,6 +2360,13 @@
           444
         ],
         "expected": "CDXLIV"
+      },
+      {
+        "label": "triple repeats",
+        "input": [
+          3888
+        ],
+        "expected": "MMMDCCCLXXXVIII"
       }
     ],
     "paramNames": [
@@ -2218,6 +2414,20 @@
         "label": "single word with leading spaces",
         "input": [
           "   single"
+        ],
+        "expected": 6
+      },
+      {
+        "label": "last word shorter than the first",
+        "input": [
+          "download x"
+        ],
+        "expected": 1
+      },
+      {
+        "label": "single word without spaces",
+        "input": [
+          "single"
         ],
         "expected": 6
       }
@@ -11853,6 +12063,210 @@
           []
         ],
         "expected": true
+      },
+      {
+        "label": "cycle in a separate group of modules",
+        "input": [
+          6,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "label": "paths converge without a cycle",
+        "input": [
+          5,
+          [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "label": "module requires itself",
+        "input": [
+          1,
+          [
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "label": "module 0 follows module 1",
+        "input": [
+          4,
+          [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "label": "nine modules with five requirements",
+        "input": [
+          9,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              7,
+              6
+            ],
+            [
+              8,
+              7
+            ],
+            [
+              5,
+              8
+            ]
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "label": "four modules with six requirements",
+        "input": [
+          4,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "label": "three modules with two requirements",
+        "input": [
+          3,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "label": "six modules with three requirements",
+        "input": [
+          6,
+          [
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "label": "three modules without requirements",
+        "input": [
+          3,
+          []
+        ],
+        "expected": true
       }
     ],
     "paramNames": [
@@ -11967,6 +12381,65 @@
           1,
           0
         ]
+      },
+      {
+        "label": "loop beside a free migration",
+        "input": [
+          3,
+          [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "label": "three-migration loop",
+        "input": [
+          3,
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "label": "loop of three beside a free migration",
+        "input": [
+          4,
+          [
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        ],
+        "expected": []
       }
     ],
     "paramNames": [
@@ -15196,6 +15669,45 @@
           ]
         ],
         "expected": 3
+      },
+      {
+        "label": "last build scores lowest",
+        "input": [
+          [
+            -10000,
+            -1,
+            -1,
+            10000,
+            -10000,
+            -10000,
+            -10000,
+            -10000
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "label": "every score twice",
+        "input": [
+          [
+            -10000,
+            -10000,
+            0,
+            0,
+            10000,
+            10000
+          ]
+        ],
+        "expected": 3
+      },
+      {
+        "label": "one build",
+        "input": [
+          [
+            -10000
+          ]
+        ],
+        "expected": 1
       }
     ],
     "paramNames": [

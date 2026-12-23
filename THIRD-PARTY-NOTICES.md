@@ -32,6 +32,7 @@ License texts and source details are shipped with the relevant assets:
 - `web/vendor/tree-sitter/LICENSE` (browser runtime and six grammars)
 - `web/vendor/avatar/LICENSE-three.txt`
 - `web/vendor/avatar/LICENSE-three-vrm.txt`
+- `web/vendor/avatar/LICENSE-jim-vrm.txt` (both runtime-fetched models)
 - `web/vendor/avatar/NOTICE`
 - `web/vendor/avatar/README.md`
 - `web/vendor/pyodide/README.md`
@@ -43,7 +44,7 @@ License texts and source details are shipped with the relevant assets:
 The build also patches two Rust crates, kept in source form with their licenses:
 
 - `vendor/livekit-net/` ([livekit-net](https://crates.io/crates/livekit-net)
-  0.2.0, Apache-2.0), LiveKit's network transport, moved to tokio-tungstenite
+  0.2.1, Apache-2.0), LiveKit's network transport, moved to tokio-tungstenite
   0.30 for patched certificate roots and given bundled roots on its proxied
   path; its `README.md` and `LICENSE` say what changed
 - `vendor/tokio-tungstenite/` ([tokio-tungstenite](https://crates.io/crates/tokio-tungstenite)
